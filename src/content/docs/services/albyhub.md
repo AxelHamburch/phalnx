@@ -1,14 +1,14 @@
 ---
 title: Alby Hub
-description: Alby Hub unter einem eigenen Benutzer installieren, mit phoenixd verbinden, über den Tunnel einrichten und Auto-Unlock aktivieren.
+description: Install Alby Hub under its own user, connect it to phoenixd, set it up through the tunnel and enable auto-unlock.
 ---
 
-Alby Hub steuert phoenixd und vergibt **NWC-Verbindungen** mit Budget. Es hat keine öffentliche Adresse.
-Du öffnest es über den [SSH-Tunnel](/services/tunnel/).
+Alby Hub controls phoenixd and hands out **NWC connections** with a budget. It has no public address. You
+open it through the [SSH tunnel](/services/tunnel/).
 
-## Installieren
+## Install
 
-Zum Entpacken der `.tar.bz2`-Datei braucht `tar` das Programm `bzip2`. Es fehlt auf einem frischen Ubuntu:
+To unpack the `.tar.bz2` file, `tar` needs the program `bzip2`. It is missing on a fresh Ubuntu:
 
 ```bash
 sudo apt install -y bzip2
@@ -18,7 +18,7 @@ sudo apt install -y bzip2
 sudo -u ualbyhub -H bash -c 'cd ~ && exec bash'
 ```
 
-Jetzt in der Shell von `ualbyhub`:
+Now in the shell of `ualbyhub`:
 
 ```bash
 cd ~
@@ -31,21 +31,21 @@ install -m 600 /dev/null ~/albyhub.env
 exit
 ```
 
-`ls ~/albyhub` muss `bin` und `lib` zeigen.
+`ls ~/albyhub` must show `bin` and `lib`.
 
-Der Link enthält `latest`, du bekommst also immer die neueste Version. Das ist praktisch, aber der Dateiname
-kann sich ändern. Kommt beim Download ein Fehler, sieh auf der
-[Release-Seite](https://github.com/getAlby/hub/releases) nach, wie die Datei jetzt heißt.
+The link contains `latest`, so you always get the newest version. That is handy, but the file name may change.
+If the download fails, check on the [release page](https://github.com/getAlby/hub/releases) what the file is
+called now.
 
-## Konfiguration
+## Configuration
 
-Als `__ADMIN_USER__` zeigst du das Vollzugriffs-Passwort von phoenixd an:
+As `__ADMIN_USER__` you display the full-access password of phoenixd:
 
 ```bash
 sudo grep '^http-password=' /home/uphoenixd/.phoenix/phoenix.conf
 ```
 
-Dann öffnest du die Umgebungsdatei von Alby Hub:
+Then open Alby Hub's environment file:
 
 ```bash
 sudo -u ualbyhub nano /home/ualbyhub/albyhub.env
@@ -56,18 +56,17 @@ WORK_DIR=/home/ualbyhub/data
 PORT=8029
 LN_BACKEND_TYPE=PHOENIX
 PHOENIXD_ADDRESS=http://127.0.0.1:9740
-PHOENIXD_AUTHORIZATION=<http-password von oben, nur der Wert>
+PHOENIXD_AUTHORIZATION=<http-password from above, only the value>
 ```
 
-Bei `PHOENIXD_AUTHORIZATION` trägst du **nur den Wert nach dem `=`** ein, ohne `http-password=`, ohne
-Anführungszeichen und ohne Leerzeichen. Dein Passwort steht in `phoenix.conf` zweimal: `http-password`
-(Vollzugriff) und `http-password-limited-access`. Alby Hub braucht das **Vollzugriffs-Passwort**, denn es muss
-zahlen können.
+For `PHOENIXD_AUTHORIZATION` you enter **only the value after the `=`**, without `http-password=`, without
+quotes and without spaces. Your password appears twice in `phoenix.conf`: `http-password` (full access) and
+`http-password-limited-access`. Alby Hub needs the **full-access password**, because it must be able to pay.
 
-Die Zeile `RELAY` kommt erst im Kapitel [Lokaler Relay](/services/relay/) dazu. Bis dahin nimmt Alby Hub die
-offiziellen Relays.
+The `RELAY` line is only added in the chapter [Local relay](/services/relay/). Until then Alby Hub uses the
+official relays.
 
-## Als Dienst einrichten
+## Set up as a service
 
 ```bash
 sudo nano /etc/systemd/system/albyhub.service
@@ -107,16 +106,15 @@ UMask=0077
 WantedBy=multi-user.target
 ```
 
-`After=` und `Wants=` sorgen dafür, dass Alby Hub nach einem Neustart erst startet, wenn phoenixd und der
-Relay da sind. `relay.service` gibt es noch nicht. Systemd ignoriert das, bis das nächste Kapitel erledigt
-ist.
+`After=` and `Wants=` make sure that after a reboot Alby Hub only starts once phoenixd and the relay are up.
+`relay.service` does not exist yet. Systemd ignores that until the next chapter is done.
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now albyhub
 ```
 
-## Prüfen
+## Check
 
 ```bash
 sudo systemctl status albyhub --no-pager
@@ -124,141 +122,138 @@ sudo journalctl -u albyhub -n 30 --no-pager
 sudo ss -tlnp | grep 8029
 ```
 
-Die installierte Version fragst du lokal ab:
+You query the installed version locally:
 
 ```bash
 curl -s http://127.0.0.1:8029/api/info | grep -o '"version":"[^"]*"'
 ```
 
-Alby Hub hört auf Port 8029, und zwar auf **allen** Netzwerkadressen des Servers. Darum zeigt `ss` dort `*`
-statt `127.0.0.1`. Das lässt sich in diesem Programm nicht ändern. Damit trotzdem niemand von außen hinkommt,
-lässt die Firewall den Port nicht durch. Du erreichst Alby Hub deshalb nur über den SSH-Tunnel von deinem PC.
-Dass der Port von außen wirklich zu ist, prüfst du so:
+Alby Hub listens on port 8029, on **all** network addresses of the server. That is why `ss` shows `*` there
+instead of `127.0.0.1`. This cannot be changed in this program. So that nobody gets there from outside anyway,
+the firewall does not let the port through. That is why you reach Alby Hub only through the SSH tunnel from
+your PC. You check that the port is really closed from outside like this:
 
 ```powershell
 Test-NetConnection __SERVER_IP__ -Port 8029
 ```
 
-Es muss `TcpTestSucceeded : False` erscheinen.
+`TcpTestSucceeded : False` must appear.
 
-## Ersteinrichtung über den Tunnel
+## Initial setup through the tunnel
 
-1. Tunnel öffnen (siehe [SSH-Tunnel](/services/tunnel/)), im Browser `http://localhost:8029` aufrufen.
-2. Auf der Willkommensseite („Welcome to Alby Hub") wählst du **Get Started (PHOENIX)**. Du musst nichts
-   eintragen, denn Alby Hub erkennt phoenixd über `LN_BACKEND_TYPE=PHOENIX` und nutzt es direkt. Die Auswahl
-   „Advanced Setup" brauchst du nicht.
-3. Die Seite „Connect Your Alby Account" überspringst du mit **Maybe later**. Das Verbinden mit einem
-   Alby-Account ist optional und wird später in Teil D: Optional gezeigt.
-4. Bei „Create Password" vergibst du ein **Entsperr-Passwort**, wiederholst es und setzt den Haken bei
-   „I've secured this password in a safe place". Es soll lang sein und gehört in den Passwortmanager. Es lässt
-   sich nicht zurücksetzen. Dann klickst du auf **Create Password**.
-5. Auf der Startseite muss der Saldo von phoenixd erscheinen, anfangs 0.
+1. Open the tunnel (see [SSH tunnel](/services/tunnel/)) and go to `http://localhost:8029` in the browser.
+2. On the welcome page ("Welcome to Alby Hub") choose **Get Started (PHOENIX)**. You do not need to enter
+   anything, because Alby Hub detects phoenixd via `LN_BACKEND_TYPE=PHOENIX` and uses it directly. You do not
+   need "Advanced Setup".
+3. Skip the page "Connect Your Alby Account" with **Maybe later**. Connecting an Alby account is optional and
+   shown later in Part D: Optional.
+4. At "Create Password" choose an **unlock password**, repeat it and tick "I've secured this password in a safe
+   place". It should be long and belongs in the password manager. It cannot be reset. Then click
+   **Create Password**.
+5. The home page must show the balance of phoenixd, 0 at first.
 
-Alby Hub legt beim ersten Aufruf das Konto an. Wer die Seite zuerst öffnet, wird Besitzer. Das bist du, weil
-sie nur über den Tunnel erreichbar ist.
+Alby Hub creates the account on the first visit. Whoever opens the page first becomes the owner. That is you,
+because it is only reachable through the tunnel.
 
-:::note[Anmeldung merkt sich der Browser]
-Öffnest du `http://localhost:8029` später über den Tunnel wieder, kommst du ohne Passwortabfrage direkt in
-Alby Hub. Der Browser merkt sich die Anmeldung. Wer das nicht möchte, öffnet die Adresse in einem
-**Inkognito-Fenster**. Dann fragt Alby Hub bei jeder neuen Sitzung das Passwort ab.
+:::note[The browser remembers the login]
+If you open `http://localhost:8029` through the tunnel again later, you get straight into Alby Hub without a
+password prompt. The browser remembers the login. If you do not want that, open the address in an **incognito
+window**. Then Alby Hub asks for the password in every new session.
 :::
 
-## Alby Hub mit Guthaben füllen (Kanal öffnen)
+## Fund Alby Hub (open a channel)
 
-phoenixd hat zu Beginn **keinen Kanal**, und ohne Kanal kannst du weder senden noch empfangen. Der Kanal
-entsteht automatisch bei der ersten eingehenden Zahlung. Du füllst die angeschlossene phoenixd-Wallet also
-direkt in Alby Hub (über den Tunnel, `http://localhost:8029`):
+At first phoenixd has **no channel**, and without a channel you can neither send nor receive. The channel is
+created automatically with the first incoming payment. So you fund the connected phoenixd wallet directly in
+Alby Hub (through the tunnel, `http://localhost:8029`):
 
-1. Öffne links **Wallet** und klicke auf **Receive**.
-2. Gib den Betrag ein und eine Beschreibung, zum Beispiel `phoenix start`, und klicke auf **Create Invoice**.
-   Beginne mit **nicht weniger als 30.000 Sats**: Das Öffnen des Kanals und die Gebühren dafür kosten schon
-   mehr als 20.000 Sats (siehe unten).
-3. Bezahle die Rechnung aus einer anderen Wallet. Kommt die Zahlung an, zeigt Alby Hub **Payment Received**.
+1. Open **Wallet** on the left and click **Receive**.
+2. Enter the amount and a description, for example `phoenix start`, and click **Create Invoice**. Start with
+   **no less than 30,000 sats**: opening the channel and its fees already cost more than 20,000 sats (see
+   below).
+3. Pay the invoice from another wallet. When the payment arrives, Alby Hub shows **Payment Received**.
 
-Mit dieser ersten Zahlung öffnet ACINQ den Kanal zu deinem Knoten. Dafür behält ACINQ eine **Gebühr** ein, für
-die Liquidität und die Transaktionen zum Öffnen und späteren Schließen des Kanals. Sie liegt bei **etwas mehr als 20.000 Sats**.
-Bei meinem Test blieben von 30.000 Sats rund **7.600 Sats** als Guthaben. Bei hohen Netzwerkgebühren (Fees) kann
-der Abzug höher ausfallen. Dann ist es ratsam, **mehr als 30.000 Sats** einzuzahlen. Die aktuellen Bedingungen stehen auf [phoenix.acinq.co/server](https://phoenix.acinq.co/server).
-Zahle nur, was du bereit bist auszugeben, und halte das Guthaben insgesamt klein.
+With this first payment ACINQ opens the channel to your node. For this ACINQ keeps a **fee** for the liquidity
+and the transactions to open and later close the channel. It is **a little more than 20,000 sats**. In my test,
+about **7,600 sats** of 30,000 sats remained as balance. With high network fees the deduction can be higher.
+Then it is advisable to pay in **more than 30,000 sats**. The current terms are on
+[phoenix.acinq.co/server](https://phoenix.acinq.co/server). Only pay what you are prepared to spend, and keep
+the overall balance small.
 
-Auf der Startseite („Home") hakt Alby Hub nun den Schritt **1. Receive your first payment** ab und zeigt den
-zweiten Schritt: **2. Connect your first app**. Genau das brauchst du als Nächstes (siehe unten).
+On the home page ("Home"), Alby Hub now ticks off the step **1. Receive your first payment** and shows the second
+step: **2. Connect your first app**. That is exactly what you need next (see below).
 
-Danach dauert es **einige Minuten**, bis der Kanal endgültig offen ist. Den Stand prüfst du im Terminal:
+After that it takes **a few minutes** until the channel is finally open. You check the state in the terminal:
 
 ```bash
 sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli getinfo
 ```
 
-In der Liste `channels` erscheint ein Eintrag. Steht dort `"state": "Normal"`, ist der Kanal offen. Bei
-`balanceSat` siehst du dein Guthaben (siehe die Erklärung der Felder im Kapitel
-[Updates durchführen](/operations/updates/#phoenixd)). Erst jetzt lohnt sich der Test.
+An entry appears in the list `channels`. If it shows `"state": "Normal"`, the channel is open. `balanceSat` shows
+your balance (see the explanation of the fields in the chapter [Running updates](/operations/updates/#phoenixd)).
+Only now is the test worthwhile.
 
-**Erste Transaktionen:** Mache in Alby Hub eine kleine Zahlung in beide Richtungen, zum Beispiel 100 Sats
-**empfangen** (Rechnung in Alby Hub erzeugen, aus einer anderen Wallet zahlen) und 100 Sats **senden** (Rechnung
-einer anderen Wallet bezahlen). Klappt beides, sind phoenixd und Alby Hub richtig verbunden. LNbits kommt erst in
-den späteren Kapiteln dazu.
+**First transactions:** Make a small payment in both directions in Alby Hub, for example **receive** 100 sats
+(create an invoice in Alby Hub, pay it from another wallet) and **send** 100 sats (pay an invoice from another
+wallet). If both work, phoenixd and Alby Hub are connected correctly. LNbits only comes in the later chapters.
 
-## Sub-Wallet für LNbits anlegen
+## Create a sub-wallet for LNbits
 
-LNbits bekommt nicht Zugriff auf die ganze Wallet, sondern auf eine eigene **Sub-Wallet** mit eigenem Guthaben.
-Das ist der Schritt „Connect your first app" (über den Tunnel, `http://localhost:8029`):
+LNbits does not get access to the whole wallet, but to its own **sub-wallet** with its own balance. This is the
+step "Connect your first app" (through the tunnel, `http://localhost:8029`):
 
-1. Öffne links **Sub-wallets** und klicke auf **Create Sub-wallet**.
-2. Als Name nimmst du den Namen deiner LNbits-Instanz, zum Beispiel `__DOMAIN__`, und klickst auf
-   **Create Sub-wallet**.
-3. Die **Lightning address** überspringst du, sie gehört zu einem Alby-Account. Du kannst die Sub-Wallet aber
-   schon mit **Top Up** um etwa 1.000 Sats auffüllen. Dann klickst du auf **Next**.
-4. Jetzt kommt der wichtige Teil. Klicke auf **Copy Connection Secret** und lege den Wert im
-   **Passwortmanager** ab. Alby Hub zeigt ihn **nur jetzt** und nie wieder. Den QR-Code (Reveal QR) brauchst du
-   nicht.
-5. Scrolle ganz nach unten und klicke auf **Finish**, damit die Verbindung übernommen wird.
+1. Open **Sub-wallets** on the left and click **Create Sub-wallet**.
+2. As the name, use the name of your LNbits instance, for example `__DOMAIN__`, and click **Create Sub-wallet**.
+3. Skip the **Lightning address**, it belongs to an Alby account. But you can already top up the sub-wallet
+   with about 1,000 sats via **Top Up**. Then click **Next**.
+4. Now comes the important part. Click **Copy Connection Secret** and store the value in the **password
+   manager**. Alby Hub shows it **only now** and never again. You do not need the QR code (Reveal QR).
+5. Scroll all the way down and click **Finish** so that the connection is saved.
 
-Der kopierte Wert ist die NWC-Adresse (`nostr+walletconnect://…`). Du passt sie im Kapitel
-[LNbits](/services/lnbits/#nwc-verbindung-von-alby-hub-zu-lnbits) leicht an und trägst sie dort als
-Finanzierungsquelle ein.
+The copied value is the NWC address (`nostr+walletconnect://…`). You adjust it slightly in the chapter
+[LNbits](/services/lnbits/#nwc-connection-from-alby-hub-to-lnbits) and enter it there as the funding source.
 
-## Auto-Unlock
+## Auto-unlock
 
-Ohne Auto-Unlock bleibt Alby Hub nach jedem Neustart des Servers **gesperrt**, bis du das Passwort eingibst.
-Solange kann LNbits über NWC nicht zahlen. Mit Auto-Unlock entsperrt sich Alby Hub selbst.
+Without auto-unlock, Alby Hub stays **locked** after every server reboot until you enter the password. Until
+then LNbits cannot pay via NWC. With auto-unlock, Alby Hub unlocks itself.
 
-:::caution[Der Preis]
-Das Entsperr-Passwort liegt dann **im Klartext** bei Alby Hub (laut Quelltext in der Datenbank). Das Risiko
-bleibt klein, weil `/home/ualbyhub` die Rechte `700` hat, kein anderer Benutzer die Datenbank lesen kann und
-Alby Hub von außen nicht erreichbar ist. Es ist aber da.
+:::caution[The price]
+The unlock password is then stored **in plain text** with Alby Hub (according to the source code in the
+database). The risk stays small because `/home/ualbyhub` has the permissions `700`, no other user can read the
+database and Alby Hub cannot be reached from outside. But it exists.
 :::
 
-Wer das nicht will, lässt Auto-Unlock aus und entsperrt nach jedem Neustart von Hand. Dann stellst du bei den
-[automatischen Updates](/server/auto-updates/) `Automatic-Reboot "false"` ein und startest selbst neu.
+If you do not want that, leave auto-unlock off and unlock by hand after every reboot. Then set
+`Automatic-Reboot "false"` in the [automatic updates](/server/auto-updates/) and reboot yourself.
 
-**Einschalten** (über den Tunnel, `http://localhost:8029`):
+**Turn it on** (through the tunnel, `http://localhost:8029`):
 
-1. Einstellungen → **Auto Unlock**.
-2. Das Entsperr-Passwort eingeben und aktivieren.
+1. Settings → **Auto Unlock**.
+2. Enter the unlock password and activate it.
 
-Hat es geklappt, zeigt die Seite dort den Knopf „Disable Auto Unlock".
+If it worked, the page shows the button "Disable Auto Unlock" there.
 
-**Prüfen:** Alby Hub neu starten und die Oberfläche öffnen. Es darf **keine** Passwortabfrage kommen, und der
-Saldo muss sofort erscheinen.
+**Check:** Restart Alby Hub and open the interface. **No** password prompt may appear, and the balance must show
+right away.
 
 ```bash
 sudo systemctl restart albyhub
 ```
 
-Danach prüfst du den Dienst. Es muss `active (running)` stehen:
+Then check the service. It must say `active (running)`:
 
 ```bash
 sudo systemctl status albyhub --no-pager
 ```
 
-Das Log von Alby Hub ist sehr lang. Lass dir darum nur Fehler der letzten Minuten zeigen:
+The Alby Hub log is very long. So only show errors from the last few minutes:
 
 ```bash
 sudo journalctl -u albyhub --since "10 min ago" --no-pager | grep -iE "error|fatal|panic"
 ```
 
-Es sollte **nichts** erscheinen. Dann ist der Start sauber gelaufen. Lade jetzt `http://localhost:8029` neu.
-Kommt die Passwortabfrage trotzdem, ist Auto-Unlock nicht aktiv.
+**Nothing** should appear. Then the start went cleanly. Now reload `http://localhost:8029`. If the password
+prompt still appears, auto-unlock is not active.
 
-Weiter mit dem [lokalen Relay](/services/relay/).
+Continue with the [local relay](/services/relay/).

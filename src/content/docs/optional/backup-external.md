@@ -1,29 +1,28 @@
 ---
-title: Backups extern sichern
-description: Das nächtliche Backup mit age verschlüsseln und auf den eigenen PC laden, damit es einen Serverausfall überlebt.
+title: Saving backups externally
+description: Encrypt the nightly backup with age and download it to your own PC so that it survives a server failure.
 ---
 
-Dieses Kapitel ist **optional** und baut auf dem [nächtlichen Backup](/optional/backup/) auf. Die Backups dort liegen
-auf dem Server selbst. Geht er verloren, sind sie mit weg. Hier verschlüsselst du sie und lädst sie **auf deinen PC**
-(oder von dort auf eine externe Platte oder in einen Cloud-Speicher).
+This chapter is **optional** and builds on the [nightly backup](/optional/backup/). The backups there are on the
+server itself. If it is lost, they are gone with it. Here you encrypt them and download them **to your PC** (or from
+there to an external drive or a cloud storage).
 
-Dafür dient das Programm **age**. Das Prinzip: Auf dem Server liegt nur der **öffentliche** Schlüssel. Er kann
-verschlüsseln, aber nicht entschlüsseln. Den **geheimen** Schlüssel hast nur du, auf deinem PC. Selbst wer den
-Server übernimmt, kann die schon heruntergeladenen Backups nicht lesen.
+That is what the **age** program is for. The principle: only the **public** key is on the server. It can encrypt but
+not decrypt. Only you have the **secret** key, on your PC. Even someone who takes over the server cannot read the
+backups you have already downloaded.
 
-Das Skript legt die verschlüsselte Kopie jede Nacht zusätzlich an, sobald ein öffentlicher Schlüssel auf dem Server
-eingetragen ist. Sie liegt in `/var/backups/phalnx-export`, getrennt vom unverschlüsselten Backup, und auch hier
-bleiben die letzten 14.
+Once a public key is entered on the server, the script additionally creates the encrypted copy every night. It is
+kept in `/var/backups/phalnx-export`, separate from the unencrypted backup, and here too the last 14 are kept.
 
-## 1. age installieren
+## 1. Install age
 
-Auf dem Server:
+On the server:
 
 ```bash
 sudo apt install -y age
 ```
 
-Auf deinem PC (eine der Zeilen, je nach System):
+On your PC (one of the lines, depending on your system):
 
 ```text
 Windows (PowerShell):  winget install FiloSottile.age
@@ -31,96 +30,96 @@ macOS:                 brew install age
 Linux (Debian/Ubuntu): sudo apt install age
 ```
 
-:::caution[Unter Windows: Terminal neu öffnen]
-Nach der Installation meldet `winget` „Path environment variable modified; restart your shell". Das heißt: Das
-**bereits offene** Terminal kennt `age` noch nicht, und `age --version` meldet „Die Benennung age wurde nicht als Name
-eines Cmdlet … erkannt". Schließe das PowerShell-Fenster und öffne ein **neues**. Arbeitest du in einem Terminal in
-VS Code, schließe **VS Code ganz** und starte es neu. Erst dann gilt der neue Pfad.
+:::caution[On Windows: reopen the terminal]
+After installation `winget` reports "Path environment variable modified; restart your shell". That means: the
+**already open** terminal does not know `age` yet, and `age --version` reports "The term 'age' is not recognized as
+the name of a cmdlet …". Close the PowerShell window and open a **new** one. If you work in a terminal in VS Code,
+close **VS Code completely** and start it again. Only then does the new path apply.
 :::
 
-Prüfe es danach mit:
+Check it afterwards with:
 
 ```bash
 age --version
 ```
 
-Es erscheint eine Versionsnummer (zum Beispiel `v1.3.2`). Ist `winget` nicht vorhanden, findest du Downloads auf der
-[Seite von age](https://github.com/FiloSottile/age/releases).
+A version number appears (for example `v1.3.2`). If `winget` is not available, you find downloads on the
+[age page](https://github.com/FiloSottile/age/releases).
 
-:::note[Die Versionen dürfen verschieden sein]
-Auf dem Server installiert Ubuntu 24.04 `age` in der Version **1.1.1**, unter Windows holt `winget` eine neuere
-(zum Beispiel 1.3.2). Das ist in Ordnung: Das Dateiformat ist über alle Versionen gleich, und eine Datei, die der
-Server verschlüsselt, entschlüsselt dein PC problemlos. Erzeuge den Schlüssel mit dem normalen `age-keygen` und **ohne**
-neue Optionen wie `-pq`, denn die kennt die ältere Version auf dem Server nicht. Ob eine Zeile mit oder ohne `v` davor
-erscheint, ist nur eine andere Schreibweise.
+:::note[The versions may differ]
+On the server Ubuntu 24.04 installs `age` in version **1.1.1**, on Windows `winget` fetches a newer one (for example
+1.3.2). That is fine: the file format is the same across all versions, and a file the server encrypts is decrypted
+by your PC without problems. Create the key with the normal `age-keygen` and **without** new options like `-pq`,
+because the older version on the server does not know them. Whether a line appears with or without a `v` in front is
+just a different notation.
 :::
 
-## 2. Schlüsselpaar auf dem PC erzeugen
+## 2. Create a key pair on the PC
 
-Auf deinem PC, in einem Ordner deiner Wahl:
+On your PC, in a folder of your choice:
 
 ```bash
 age-keygen -o phalnx-backup-key.txt
 ```
 
-Es erscheint eine Zeile `Public key: age1…`. Das ist der **öffentliche** Schlüssel. Die Datei
-`phalnx-backup-key.txt` enthält den **geheimen** Schlüssel (`AGE-SECRET-KEY-…`).
+A line `Public key: age1…` appears. That is the **public** key. The file `phalnx-backup-key.txt` contains the
+**secret** key (`AGE-SECRET-KEY-…`).
 
-Lass dir die Datei **einmal anzeigen**, um den geheimen Schlüssel zu sichern. Im selben Ordner, in dem du
-`age-keygen` ausgeführt hast. In der PowerShell öffnet sie der Editor:
+Display the file **once** to back up the secret key. In the same folder where you ran `age-keygen`. In PowerShell
+the editor opens it:
 
 ```powershell
 notepad phalnx-backup-key.txt
 ```
 
-In der Git Bash zeigst du sie im Terminal an:
+In Git Bash you show it in the terminal:
 
 ```bash
 cat phalnx-backup-key.txt
 ```
 
-Die Datei hat drei Zeilen. Die Zeile `AGE-SECRET-KEY-…` ist der geheime Schlüssel. Kopiere sie, am besten die ganze
-Datei, in den Passwortmanager.
+The file has three lines. The `AGE-SECRET-KEY-…` line is the secret key. Copy it, preferably the whole file, into
+the password manager.
 
-:::danger[Ohne den geheimen Schlüssel sind die Backups wertlos]
-Speichere den **Inhalt** von `phalnx-backup-key.txt` im Passwortmanager und lege eine Kopie an einen zweiten Ort
-(Papier oder ein verschlüsselter USB-Stick). Verlierst du ihn, kann **niemand** die Backups entschlüsseln. Lege die
-Datei **nie** auf den Server und gib sie nie weiter.
+:::danger[Without the secret key the backups are worthless]
+Store the **content** of `phalnx-backup-key.txt` in the password manager and put a copy in a second place (paper or
+an encrypted USB stick). If you lose it, **nobody** can decrypt the backups. **Never** put the file on the server and
+never pass it on.
 :::
 
-## 3. Öffentlichen Schlüssel auf den Server legen
+## 3. Put the public key on the server
 
-Auf dem Server. Ersetze `<age1…>` samt der Klammern durch deine Zeile `Public key`:
+On the server. Replace `<age1…>` including the brackets with your `Public key` line:
 
 ```bash
 echo "<age1…>" | sudo tee /etc/phalnx-backup.recipient
 sudo chmod 644 /etc/phalnx-backup.recipient
 ```
 
-Der öffentliche Schlüssel ist kein Geheimnis.
+The public key is not a secret.
 
-## 4. Das Skript erweitern
+## 4. Extend the script
 
-Das Skript aus dem Kapitel [Nächtliches Backup](/optional/backup/#das-skript) legt noch keine verschlüsselte Kopie an.
-Du ergänzt sie mit zwei Befehlen, ohne etwas von Hand zu bearbeiten. Prüfe zuerst, ob die Erweiterung schon drin ist:
+The script from the chapter [Nightly backup](/optional/backup/#the-script) does not create an encrypted copy yet.
+You add it with two commands, without editing anything by hand. First check whether the extension is already in:
 
 ```bash
 sudo grep -c phalnx-export /usr/local/sbin/phalnx-backup
 ```
 
-Bei **`1` oder mehr** ist sie schon drin, dann springst du zu Schritt 5. Bei **`0`** machst du Folgendes. Der erste
-Befehl löscht die letzte Zeile des Skripts:
+With **`1` or more** it is already in, then skip to step 5. With **`0`** do the following. The first command deletes
+the last line of the script:
 
 ```bash
-sudo sed -i '/^echo "Backup fertig/d' /usr/local/sbin/phalnx-backup
+sudo sed -i '/^echo "Backup done/d' /usr/local/sbin/phalnx-backup
 ```
 
-Der zweite hängt die neue Funktion samt der letzten Zeile an. Kopiere ihn **ganz**, vom ersten `sudo` bis zum
-alleinstehenden `EOF`:
+The second appends the new function together with the last line. Copy it **completely**, from the first `sudo` to
+the standalone `EOF`:
 
 ```bash
 sudo tee -a /usr/local/sbin/phalnx-backup > /dev/null <<'EOF'
-# Optional: verschlüsselte Kopie zum Herunterladen (nur wenn ein Empfängerschlüssel eingetragen ist)
+# Optional: encrypted copy for downloading (only if a recipient key is entered)
 RECIPIENT_FILE=/etc/phalnx-backup.recipient
 EXPORT=/var/backups/phalnx-export
 EXPORT_OWNER=__ADMIN_USER__
@@ -130,50 +129,49 @@ if [ -s "$RECIPIENT_FILE" ]; then
   chown "$EXPORT_OWNER:$EXPORT_OWNER" "$EXPORT/$NAME.tar.gz.age.part"
   mv "$EXPORT/$NAME.tar.gz.age.part" "$EXPORT/$NAME.tar.gz.age"
   ls -1 "$EXPORT"/phalnx-*.tar.gz.age | sort | head -n -"$KEEP" | xargs -r rm -f --
-  echo "Verschlüsselte Kopie: $EXPORT/$NAME.tar.gz.age"
+  echo "Encrypted copy: $EXPORT/$NAME.tar.gz.age"
 fi
 
-echo "Backup fertig: $NAME.tar.gz"
+echo "Backup done: $NAME.tar.gz"
 EOF
 ```
 
-Prüfe es danach noch einmal mit dem `grep`-Befehl von oben. Jetzt muss `1` oder mehr erscheinen.
+Then check again with the `grep` command from above. Now `1` or more must appear.
 
-## 5. Backup auslösen und prüfen
+## 5. Trigger and check the backup
 
-Auf dem Server:
+On the server:
 
 ```bash
 sudo systemctl start phalnx-backup.service
 sudo ls -lh /var/backups/phalnx-export
 ```
 
-Es muss eine Datei `phalnx-<Datum>_<Uhrzeit>.tar.gz.age` erscheinen, die dir (`__ADMIN_USER__`) gehört. Kommt stattdessen
-`No such file or directory`, hat das Skript keine verschlüsselte Kopie angelegt. Siehe die Tabelle „Wenn es nicht
-klappt“ unten.
+A file `phalnx-<date>_<time>.tar.gz.age` must appear that belongs to you (`__ADMIN_USER__`). If
+`No such file or directory` comes instead, the script did not create an encrypted copy. See the table "If it does
+not work" below.
 
-## 6. Auf den PC herunterladen
+## 6. Download to the PC
 
-Auf deinem PC. Ein Befehl holt **alle** verschlüsselten Backups in den aktuellen Ordner (der `*` wird auf dem Server
-aufgelöst, darum die Anführungszeichen):
+On your PC. One command fetches **all** encrypted backups into the current folder (the `*` is resolved on the
+server, hence the quotes):
 
 ```powershell
 scp -P __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ "__ADMIN_USER__@__SERVER_IP__:/var/backups/phalnx-export/*.age" .
 ```
 
-Die Dateien sind verschlüsselt, du darfst sie auf einer externen Platte oder in einem Cloud-Speicher ablegen.
-Willst du die verschlüsselte Kopie jede Nacht automatisch in einen AWS-Bucket laden lassen, zeigt das Kapitel
-[Backups in AWS sichern](/optional/backup-aws/), wie das geht.
+The files are encrypted, you may store them on an external drive or in a cloud storage. If you want the encrypted
+copy uploaded to an AWS bucket automatically every night, the chapter [Saving backups in AWS](/optional/backup-aws/)
+shows how.
 
-Wie du ein Backup wieder zurückspielst, steht im Kapitel
-[Externe Backups wiederherstellen](/optional/backup-restore/).
+How to play a backup back is described in the chapter [Restoring external backups](/optional/backup-restore/).
 
-## Wenn es nicht klappt
+## If it does not work
 
-| Problem | Ursache und Lösung |
+| Problem | Cause and fix |
 |---|---|
-| `/var/backups/phalnx-export` fehlt, obwohl das Backup lief | Das Skript hat die verschlüsselte Kopie übersprungen. Prüfe 1. die Skriptversion: `sudo grep -c phalnx-export /usr/local/sbin/phalnx-backup` (muss mindestens `1` zeigen, sonst die zwei Befehle aus Schritt 4 ausführen), 2. den Schlüssel: `sudo cat /etc/phalnx-backup.recipient` (eine Zeile `age1…`, nicht leer), 3. `age`: `age --version` auf dem Server |
-| `age: command not found` auf dem Server | `sudo apt install -y age` |
-| `age --version` meldet unter Windows einen Fehler | Das Terminal neu öffnen, siehe den Kasten in Schritt 1 |
-| `scp` meldet `Permission denied` | Prüfe Port (`-P`, großes P), Schlüssel und Benutzer. Es sind dieselben Angaben wie bei `ssh`. |
-| `scp` findet keine Datei | Es gibt noch keine verschlüsselte Kopie. Löse das Backup aus (Schritt 5) und prüfe `sudo ls -lh /var/backups/phalnx-export`. |
+| `/var/backups/phalnx-export` is missing although the backup ran | The script skipped the encrypted copy. Check 1. the script version: `sudo grep -c phalnx-export /usr/local/sbin/phalnx-backup` (must show at least `1`, otherwise run the two commands from step 4), 2. the key: `sudo cat /etc/phalnx-backup.recipient` (one line `age1…`, not empty), 3. `age`: `age --version` on the server |
+| `age: command not found` on the server | `sudo apt install -y age` |
+| `age --version` reports an error on Windows | Reopen the terminal, see the box in step 1 |
+| `scp` reports `Permission denied` | Check port (`-P`, capital P), key and user. They are the same details as for `ssh`. |
+| `scp` finds no file | There is no encrypted copy yet. Trigger the backup (step 5) and check `sudo ls -lh /var/backups/phalnx-export`. |

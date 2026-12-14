@@ -1,115 +1,115 @@
 ---
-title: Benachrichtigungen über Telegram
-description: LNbits meldet sich per Telegram, wenn größere Zahlungen eingehen oder abfließen. So überwachst du deine Instanz aktiv und kannst schnell reagieren.
+title: Notifications via Telegram
+description: LNbits reports via Telegram when larger payments come in or go out. That way you actively monitor your instance and can react quickly.
 ---
 
-Dieses Kapitel ist **optional**. Es lohnt sich aber, denn so erfährst du sofort, was auf deiner LNbits-Instanz
-passiert, ohne ständig nachzusehen. LNbits schickt dir eine Nachricht, wenn
+This chapter is **optional**. But it is worth it, because you learn right away what happens on your LNbits
+instance without checking all the time. LNbits sends you a message when
 
-- eine **größere Zahlung eingeht** oder **abfließt**,
-- der Server **startet oder stoppt**,
-- Einstellungen **geändert** wurden,
-- ein Konto vom Super-User **gutgeschrieben oder belastet** wurde,
-- sich der **Saldo** zwischen deinem Knoten und LNbits auffällig verschiebt.
+- a **larger payment comes in** or **goes out**,
+- the server **starts or stops**,
+- settings were **changed**,
+- an account was **credited or debited** by the super user,
+- the **balance** between your node and LNbits shifts noticeably.
 
-Eine unerwartete Meldung über eine hohe Auszahlung oder über geänderte Einstellungen ist ein früher Hinweis auf
-einen Einbruch. Dann gehst du nach der [Notfall-Anleitung](/operations/emergency/) vor.
+An unexpected message about a large withdrawal or about changed settings is an early sign of a break-in. Then
+follow the [emergency guide](/operations/emergency/).
 
-:::note[Auch optional: Backup]
-Die nächtliche Sicherung der Datenbanken beschreibt das Kapitel [Nächtliches Backup](/optional/backup/).
+:::note[Also optional: backup]
+The nightly backup of the databases is described in the chapter [Nightly backup](/optional/backup/).
 :::
 
-## Was du brauchst
+## What you need
 
-- Ein Telegram-Konto (auf dem Handy oder am PC).
-- LNbits läuft und du bist als **Super-User** angemeldet (siehe [LNbits](/services/lnbits/) und
+- A Telegram account (on the phone or on the PC).
+- LNbits is running and you are logged in as **super user** (see [LNbits](/services/lnbits/) and
   [Caddy](/services/caddy/)).
 
-Der Server muss dazu **ausgehend** mit `api.telegram.org` sprechen. Das erlaubt die Firewall aus dieser Anleitung,
-denn sie sperrt nur eingehenden Verkehr und die lokalen Ports.
+For this the server must talk **outgoing** to `api.telegram.org`. The firewall from this guide allows that,
+because it only blocks incoming traffic and the local ports.
 
-:::danger[Der Token ist ein Geheimnis]
-Mit dem Token des Bots kann jeder in deinem Namen Nachrichten schicken. Lege ihn im Passwortmanager ab und gib
-ihn nie weiter, auch nicht an eine KI (siehe [Hilfe bei Fehlern](/start/preparation/#hilfe-bei-fehlern-eine-ki-fragen)).
+:::danger[The token is a secret]
+With the bot's token anyone can send messages in your name. Store it in the password manager and never pass it
+on, not even to an AI (see [Help with errors](/start/preparation/#help-with-errors-ask-an-ai)).
 :::
 
-## 1. Einen Bot anlegen
+## 1. Create a bot
 
-1. Öffne in Telegram den Chat mit **@BotFather**. Das ist der offizielle Bot zum Anlegen neuer Bots. Achte auf
-   das blaue Häkchen neben dem Namen.
-2. Sende `/newbot`.
-3. Vergib einen **Anzeigenamen** (zum Beispiel „Mein LNbits") und einen **Benutzernamen**. Der Benutzername muss
-   auf `bot` enden, zum Beispiel `meinlnbits_bot`, und noch frei sein.
-4. BotFather antwortet mit dem **Token**. Er sieht aus wie `123456789:AAH…` (eine Zahl, ein Doppelpunkt, eine lange
-   Zeichenfolge). Speichere ihn im Passwortmanager.
+1. In Telegram, open the chat with **@BotFather**. That is the official bot for creating new bots. Look for the
+   blue checkmark next to the name.
+2. Send `/newbot`.
+3. Choose a **display name** (for example "My LNbits") and a **user name**. The user name must end in `bot`, for
+   example `mylnbits_bot`, and must still be free.
+4. BotFather replies with the **token**. It looks like `123456789:AAH…` (a number, a colon, a long string). Save
+   it in the password manager.
 
-## 2. Die Chat-ID herausfinden
+## 2. Find the chat ID
 
-LNbits muss wissen, **an wen** es schreiben soll. Das ist die Chat-ID deines Kontos.
+LNbits has to know **whom** to write to. That is the chat ID of your account.
 
-1. Öffne den neuen Bot in Telegram (Link von BotFather) und sende ihm `/start`. Der Bot kann dir erst schreiben,
-   wenn **du** ihm zuerst geschrieben hast.
-2. Öffne [t.me/userinfobot](https://t.me/userinfobot) (**@userinfobot**) und schreibe ihm „hallo". Er antwortet mit
-   deiner **ID**. Das ist die Chat-ID, zum Beispiel `123456789`. Notiere sie im Passwortmanager.
+1. Open the new bot in Telegram (link from BotFather) and send it `/start`. The bot can only write to you once
+   **you** have written to it first.
+2. Open [t.me/userinfobot](https://t.me/userinfobot) (**@userinfobot**) and write "hello" to it. It replies with
+   your **ID**. That is the chat ID, for example `123456789`. Note it in the password manager.
 
-Die Chat-ID ist kein Geheimnis. Der Bot stammt aber nicht von Telegram selbst. Gib ihm nie deinen Token.
+The chat ID is not a secret. The bot, however, is not from Telegram itself. Never give it your token.
 
-## 3. In LNbits eintragen
+## 3. Enter it in LNbits
 
-1. Öffne als Super-User die Admin-Oberfläche von LNbits (über Caddy mit dem zusätzlichen Passwort) und gehe zu
-   **Settings → System → Benachrichtigungen → Telegram Configuration**.
-2. **Enable Telegram** einschalten, den **Access Token** von BotFather und die **Telegram Chat ID** eintragen.
-3. **Speichern** klicken und den Server neu starten (**Restart Server**).
+1. As super user, open the LNbits admin interface (through Caddy with the additional password) and go to
+   **Settings → System → Notifications → Telegram Configuration**.
+2. Turn on **Enable Telegram**, enter the **Access Token** from BotFather and the **Telegram Chat ID**.
+3. Click **Save** and restart the server (**Restart Server**).
 
-Beim Speichern und beim Start schickt LNbits normalerweise eine Nachricht. Kommt nichts an, prüfe das Log:
+When saving and at startup LNbits normally sends a message. If nothing arrives, check the log:
 
 ```bash
 sudo journalctl -u lnbits --since "10 min ago" --no-pager | grep -i telegram
 ```
 
-Dort steht, was schiefging, zum Beispiel `chat not found` (falsche Chat-ID, oder du hast dem Bot noch nicht
-`/start` geschrieben) oder `ReadTimeout: Timed out waiting for Telegram`. Bei `ReadTimeout` antwortet Telegram nicht,
-meist liegt es am Token (siehe unten).
+It says what went wrong, for example `chat not found` (wrong chat ID, or you have not written `/start` to the bot
+yet) or `ReadTimeout: Timed out waiting for Telegram`. With `ReadTimeout` Telegram does not answer, usually
+because of the token (see below).
 
-## 4. Festlegen, worüber du informiert wirst
+## 4. Decide what you are notified about
 
-Weiter unten auf derselben Seite legst du die Meldungen fest. Das sind die Werte, die LNbits mitbringt:
+Further down on the same page you set the notifications. These are the values LNbits comes with:
 
-| Meldung | Bedeutung | Vorschlag |
+| Notification | Meaning | Suggestion |
 |---|---|---|
-| **Settings updated** | Einstellungen wurden gespeichert | an lassen. Eine Meldung, die du nicht ausgelöst hast, ist ein Alarm. |
-| **Server Start/Stop** | LNbits wurde gestartet oder gestoppt | an lassen. Zeigt dir auch den Neustart nach den automatischen Updates. |
-| **Credit / Debit** | Der Super-User hat ein Konto gutgeschrieben oder belastet | an lassen |
-| **Incoming Payments** | Eingang ab einem Betrag (Standard 1.000.000 Sats) | auf **10.000 Sats** setzen. Mikrozahlungen darunter werden ausgeblendet. |
-| **Outgoing Payments** | Ausgang ab einem Betrag (Standard 1.000.000 Sats) | auf **10.000 Sats** setzen, wie beim Eingang |
-| **Server Status** | Regelmäßiger Statusbericht (Standard alle 24 Stunden) | auf **168 Stunden** setzen. Ein Bericht pro Woche reicht. Bleibt er aus, ist der Server vielleicht aus. |
-| **Balance Delta Changed** | Der Unterschied zwischen Knoten-Saldo und LNbits-Saldo hat sich verändert (Prüfung jede Minute) | auf **0** setzen (Meldung aus). Du steuerst das Guthaben in Alby Hub selbst, deshalb weicht der Wert immer ab. |
-| **Watchdog Limit** | Meldet, wenn der Knoten deutlich weniger Guthaben hat als LNbits verwaltet | an, wenn du es nutzen willst |
+| **Settings updated** | Settings were saved | leave on. A notification you did not trigger is an alarm. |
+| **Server Start/Stop** | LNbits was started or stopped | leave on. Also shows you the reboot after the automatic updates. |
+| **Credit / Debit** | The super user credited or debited an account | leave on |
+| **Incoming Payments** | Incoming from an amount (default 1,000,000 sats) | set to **10,000 sats**. Micropayments below are hidden. |
+| **Outgoing Payments** | Outgoing from an amount (default 1,000,000 sats) | set to **10,000 sats**, as for incoming |
+| **Server Status** | Regular status report (default every 24 hours) | set to **168 hours**. One report per week is enough. If it does not arrive, the server may be down. |
+| **Balance Delta Changed** | The difference between node balance and LNbits balance has changed (checked every minute) | set to **0** (notification off). You manage the balance in Alby Hub yourself, so the value always differs. |
+| **Watchdog Limit** | Reports when the node has clearly less balance than LNbits manages | on, if you want to use it |
 
-Die Standardwerte von 1.000.000 Sats sind für ein Setup mit kleinem Guthaben viel zu hoch, du bekämst nie eine
-Meldung. Speichere danach mit **Speichern**.
+The defaults of 1,000,000 sats are far too high for a setup with a small balance, you would never get a
+notification. Then save with **Save**.
 
-## 5. Testen
+## 5. Test
 
-Der einfachste Test: Klicke in den Einstellungen auf **Speichern**. Es muss in Telegram die Meldung
-**Settings updated** erscheinen.
+The simplest test: click **Save** in the settings. The notification **Settings updated** must appear in
+Telegram.
 
-Eine Zahlung löst erst ab 10.000 Sats eine Meldung aus. Willst du das testen, setze die Grenze für Ausgang oder
-Eingang kurz auf 100 Sats, zahle etwas mehr und stelle sie danach wieder auf 10.000 Sats.
+A payment only triggers a notification from 10,000 sats. If you want to test that, briefly set the limit for
+outgoing or incoming to 100 sats, pay a little more and then set it back to 10,000 sats.
 
-## Wenn es nicht klappt
+## If it does not work
 
-| Problem | Ursache und Lösung |
+| Problem | Cause and fix |
 |---|---|
-| Keine Nachricht nach dem Speichern | **Enable Telegram** ist aus oder der Token ist falsch. Prüfe beides. |
-| Im Log steht eine Telegram-Fehlermeldung (zum Beispiel `chat not found`) | Falsche Chat-ID, oder du hast dem Bot noch nie `/start` geschrieben. |
-| Im Log steht `ReadTimeout: Timed out waiting for Telegram` | Telegram antwortet nicht. Teste den Token (siehe unten), hole bei Bedarf einen neuen. |
-| Du willst einen neuen Token | Bei **@BotFather** `/revoke` senden. Der alte Token ist danach ungültig. Trage den neuen in LNbits ein. |
+| No message after saving | **Enable Telegram** is off or the token is wrong. Check both. |
+| The log shows a Telegram error message (for example `chat not found`) | Wrong chat ID, or you have never written `/start` to the bot. |
+| The log shows `ReadTimeout: Timed out waiting for Telegram` | Telegram does not answer. Test the token (see below), get a new one if needed. |
+| You want a new token | Send `/revoke` to **@BotFather**. The old token is invalid afterwards. Enter the new one in LNbits. |
 
-### Token testen
+### Test the token
 
-Mit diesem Test prüfst du, ob Telegram deinen Token annimmt. Der Token bleibt dabei unsichtbar und landet nicht im
-Befehlsverlauf:
+This test checks whether Telegram accepts your token. The token stays invisible and does not end up in the
+command history:
 
 ```bash
 read -rs TG
@@ -117,14 +117,15 @@ curl -sS -m 15 -w '\n%{http_code} in %{time_total}s\n' "https://api.telegram.org
 unset TG
 ```
 
-Beim ersten Befehl fügst du den Token ein (es erscheint nichts) und drückst Enter. Erwartet wird
-`{"ok":true,"result":{…}}` in unter einer Sekunde.
+At the first command you paste the token (nothing appears) and press Enter. Expected is
+`{"ok":true,"result":{…}}` in under a second.
 
-- `404 Not Found` oder `401 Unauthorized`: Der Token ist falsch oder ungültig.
-- **Keine Antwort** (`timed out`, `0 bytes received`): Auch das kann am Token liegen. Hole bei **@BotFather** einen neuen
-  (`/mybots` → Bot wählen → **API Token** → **Revoke current token**) und teste ihn. Das hat in einem Test das Problem gelöst.
+- `404 Not Found` or `401 Unauthorized`: the token is wrong or invalid.
+- **No answer** (`timed out`, `0 bytes received`): this can also be due to the token. Get a new one from
+  **@BotFather** (`/mybots` → choose bot → **API Token** → **Revoke current token**) and test it. In one test
+  that solved the problem.
 
-:::tip[Wenn der Token in falsche Hände geraten ist]
-Sende bei BotFather `/revoke` und trage den neuen Token in LNbits ein. Das kostet dich nichts, und der alte
-Token funktioniert sofort nicht mehr.
+:::tip[If the token has fallen into the wrong hands]
+Send `/revoke` to BotFather and enter the new token in LNbits. It costs you nothing, and the old token stops
+working immediately.
 :::

@@ -1,17 +1,17 @@
 ---
 title: phoenixd
-description: phoenixd als Lightning-Knoten unter einem eigenen Benutzer installieren, den Seed sichern und als Dienst einrichten.
+description: Install phoenixd as the Lightning node under its own user, back up the seed and set it up as a service.
 ---
 
-phoenixd ist der Lightning-Knoten. Er hält den **Seed** und den Kanal. Alle anderen Dienste greifen über seine
-API (nur lokal, Port 9740) darauf zu.
+phoenixd is the Lightning node. It holds the **seed** and the channel. All other services access it through
+its API (local only, port 9740).
 
-Die aktuelle Version steht auf der [Release-Seite von phoenixd](https://github.com/ACINQ/phoenixd/releases).
-Trage sie unter **Meine Werte** ein (nur die Zahl, ohne `v`).
+The current version is on the [phoenixd release page](https://github.com/ACINQ/phoenixd/releases). Enter it under
+**My values** (only the number, without `v`).
 
-## Installieren
+## Install
 
-Auf dem Server als `__ADMIN_USER__`:
+On the server as `__ADMIN_USER__`:
 
 ```bash
 sudo apt install -y unzip
@@ -21,7 +21,7 @@ sudo apt install -y unzip
 sudo -u uphoenixd -H bash -c 'cd ~ && exec bash'
 ```
 
-Jetzt in der Shell von `uphoenixd`:
+Now in the shell of `uphoenixd`:
 
 ```bash
 cd ~
@@ -30,16 +30,16 @@ wget https://github.com/ACINQ/phoenixd/releases/download/v$VERSION/phoenixd-$VER
 wget https://github.com/ACINQ/phoenixd/releases/download/v$VERSION/SHA256SUMS.asc
 ```
 
-`VERSION` enthält **nur die Zahl**. Das `v` steht schon in der Adresse. Mit `v0.9.3` entsteht `vv0.9.3` und
-der Download endet mit `404 Not Found`.
+`VERSION` contains **only the number**. The `v` is already in the address. With `v0.9.3` you get `vv0.9.3`, and
+the download ends with `404 Not Found`.
 
-Prüfsumme kontrollieren:
+Verify the checksum:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS.asc
 ```
 
-Es muss `phoenixd-...zip: OK` erscheinen. Steht dort etwas anderes, brich ab und benutze die Datei nicht.
+`phoenixd-...zip: OK` must appear. If it shows anything else, stop and do not use the file.
 
 ```bash
 unzip phoenixd-$VERSION-linux-x64.zip
@@ -47,30 +47,30 @@ mv phoenixd-$VERSION-linux-x64 phoenixd
 rm phoenixd-$VERSION-linux-x64.zip SHA256SUMS.asc
 ```
 
-## Einmal von Hand starten
+## Start once by hand
 
-Dabei entstehen Seed und Konfiguration:
+This creates the seed and the configuration:
 
 ```bash
 ~/phoenixd/phoenixd --agree-to-terms-of-service
 ```
 
-Warte, bis im Log steht, dass der Server lauscht (`listening on http://127.0.0.1:9740`). Dann beendest du ihn
-mit **Strg+C**.
+Wait until the log says that the server is listening (`listening on http://127.0.0.1:9740`). Then stop it with
+**Ctrl+C**.
 
-## Seed sichern
+## Back up the seed
 
 ```bash
 cat ~/.phoenix/seed.dat
 ```
 
-Das sind 12 Wörter. Schreibe sie auf **Papier** und bewahre sie offline auf. Nicht fotografieren, nicht in
-die Cloud. Wer die Wörter hat, hat das Geld.
+These are 12 words. Write them down on **paper** and keep them offline. Do not photograph them, do not put them
+in the cloud. Whoever has the words has the money.
 
-## Rechte setzen und prüfen
+## Set and check the permissions
 
-phoenixd legt die Dateien meist schon richtig an. Das ist nur die Absicherung. Du bist noch in der Shell von
-`uphoenixd` (die Eingabezeile beginnt mit `uphoenixd@`), sonst zeigt `~` auf ein anderes Verzeichnis:
+phoenixd usually creates the files correctly already. This is just a safeguard. You are still in the shell of
+`uphoenixd` (the prompt starts with `uphoenixd@`), otherwise `~` points to another directory:
 
 ```bash
 chmod 700 ~/.phoenix
@@ -78,22 +78,22 @@ chmod 600 ~/.phoenix/seed.dat ~/.phoenix/phoenix.conf
 ls -la ~/.phoenix
 ```
 
-Richtig ist:
+Correct is:
 
-- `drwx------` bei `.` (der Ordner `.phoenix`) und bei `..` (`/home/uphoenixd`)
-- `-rw-------` bei allen Dateien, besonders `seed.dat` und `phoenix.conf`
-- Eigentümer überall `uphoenixd uphoenixd`
+- `drwx------` for `.` (the `.phoenix` folder) and for `..` (`/home/uphoenixd`)
+- `-rw-------` for all files, especially `seed.dat` and `phoenix.conf`
+- owner `uphoenixd uphoenixd` everywhere
 
-Steht irgendwo ein `r` in den hinteren Spalten (zum Beispiel `-rw-r--r--`), können andere mitlesen. Dann
-wiederholst du die `chmod`-Befehle. Danach verlässt du die Shell:
+If there is an `r` anywhere in the rear columns (for example `-rw-r--r--`), others can read along. Then repeat
+the `chmod` commands. Then leave the shell:
 
 ```bash
 exit
 ```
 
-## Als Dienst einrichten
+## Set up as a service
 
-Wieder als `__ADMIN_USER__`:
+Again as `__ADMIN_USER__`:
 
 ```bash
 sudo nano /etc/systemd/system/phoenixd.service
@@ -131,31 +131,32 @@ UMask=0077
 WantedBy=multi-user.target
 ```
 
-Die Zeilen darunter `NoNewPrivileges` bis `UMask` sind die **Sandbox**. `ProtectHome=tmpfs` zusammen mit
-`BindPaths` bewirkt, dass der Dienst von `/home` nur sein eigenes Verzeichnis sieht. Funktioniert ein Dienst
-damit nicht, lockere zuerst diese beiden Zeilen und prüfe mit `journalctl -u phoenixd -n 50`, woran es liegt.
+The lines from `NoNewPrivileges` to `UMask` are the **sandbox**. `ProtectHome=tmpfs` together with `BindPaths`
+makes the service see only its own directory under `/home`. If a service does not work with it, loosen these
+two lines first and check with `journalctl -u phoenixd -n 50` what the cause is.
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now phoenixd
 ```
 
-## Prüfen
+## Check
 
 ```bash
 sudo systemctl status phoenixd --no-pager
 sudo ss -tlnp | grep 9740
 ```
 
-Beim zweiten Befehl muss `127.0.0.1:9740` erscheinen. Dann fragst du den Knoten ab:
+The second command must show `127.0.0.1:9740`. Then query the node:
 
 ```bash
 sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli getinfo
 ```
 
-`getinfo` zeigt die Node-ID, die installierte Version (`version`) und die Blockhöhe. Eine Liste `channels` ist
-zuerst leer. Der erste Kanal entsteht bei der ersten eingehenden Zahlung. Danach stehen dort Zustand, Guthaben
-und Kapazität des Kanals (Einzelheiten im Kapitel [Updates durchführen](/operations/updates/#phoenixd)). Dabei fallen Gebühren an. Die aktuellen Bedingungen stehen auf
-[phoenix.acinq.co/server](https://phoenix.acinq.co/server). Lies sie, bevor du Geld schickst.
+`getinfo` shows the node ID, the installed version (`version`) and the block height. A list `channels` is empty
+at first. The first channel is created with the first incoming payment. After that it shows the state, balance
+and capacity of the channel (details in the chapter [Running updates](/operations/updates/#phoenixd)). Fees
+apply. The current terms are on [phoenix.acinq.co/server](https://phoenix.acinq.co/server). Read them before
+you send money.
 
-Weiter mit [Alby Hub](/services/albyhub/).
+Continue with [Alby Hub](/services/albyhub/).

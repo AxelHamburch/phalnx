@@ -1,50 +1,48 @@
 ---
-title: Geheimnisse und Backups
-description: Wie du Seed, Passwörter und Schlüssel schützt und Backups so anlegst, dass sie keinen Schaden anrichten.
+title: Secrets and backups
+description: How you protect seed, passwords and keys, and how you create backups so they do no harm.
 ---
 
-Auf dem Server liegen Dinge, mit denen man Geld bewegen kann. Dieses Kapitel fasst zusammen, wie du sie
-schützt.
+The server holds things that can move money. This chapter sums up how you protect them.
 
-## Der Seed von phoenixd
+## The phoenixd seed
 
-- Sichere den **Seed offline**: auf Papier, nicht auf dem Server, nicht in einer Cloud. Wer den Seed hat, hat
-  das Geld.
-- Auf dem Server liegt er nur bei `uphoenixd` (`seed.dat`, Rechte `600`). Kein anderer Dienst bekommt ihn.
+- Back up the **seed offline**: on paper, not on the server, not in a cloud. Whoever has the seed has the money.
+- On the server it lives only with `uphoenixd` (`seed.dat`, permissions `600`). No other service gets it.
 
-## Passwörter und Zugangsdaten
+## Passwords and credentials
 
-- Passwörter nur in Dateien mit `chmod 600`, nie in Skripten und nie in der Shell-History.
-- Zugangsdaten **nie** im Chat, in Screenshots oder in einem Git-Repository ablegen.
-- Alle Passwörter gehören in den Passwortmanager: Admin-Passwort, Passphrase des SSH-Schlüssels, Entsperr-Passwort
-  von Alby Hub, Passwort des Caddy-Admin-Schutzes, LNbits-Admin.
-- Prüfe regelmäßig, welche Schlüssel für die Anmeldung zugelassen sind. Es dürfen nur deine drinstehen:
+- Passwords only in files with `chmod 600`, never in scripts and never in the shell history.
+- **Never** put credentials in a chat, in screenshots or in a Git repository.
+- All passwords belong in the password manager: admin password, passphrase of the SSH key, unlock password of
+  Alby Hub, password of the Caddy admin protection, LNbits admin.
+- Check regularly which keys are allowed to log in. Only yours may be in there:
 
   ```bash
   ls -la ~/.ssh/
   cat ~/.ssh/authorized_keys
   ```
 
-## Keine überflüssigen Schlüssel
+## No unnecessary keys
 
-- **Keine Zugangsschlüssel mit Vollzugriff** auf dem Server, zum Beispiel für Cloud-Speicher. Brauchst du
-  einen für Backups, lege einen eigenen Zugang an, der nur auf **einen** Speicherort schreiben darf (kein
-  Lesen, kein Löschen). Dann kann ein Dieb die Backups weder lesen noch löschen.
-- Auf dem Server liegen keine Schlüssel, die mehr dürfen als nötig.
+- **No access keys with full access** on the server, for example for cloud storage. If you need one for
+  backups, create a dedicated access that may only write to **one** location (no reading, no deleting). Then a
+  thief can neither read nor delete the backups.
+- The server holds no keys that may do more than necessary.
 
 ## Backups
 
-- **Verschlüssele Backups, bevor sie den Server verlassen** (zum Beispiel mit `age` oder `gpg`). Sie enthalten
-  sonst den Seed und die Passwörter im Klartext. Wie das mit `age` geht, zeigt das Kapitel
-  [Nächtliches Backup](/optional/backup-external/).
-- Sichere vor allem `phoenixd` (`~/.phoenix`), die Daten von Alby Hub (`~/data`) und die von LNbits
+- **Encrypt backups before they leave the server** (for example with `age` or `gpg`). Otherwise they contain the
+  seed and the passwords in plain text. The chapter [Nightly backup](/optional/backup-external/) shows how to do
+  this with `age`.
+- Above all, back up `phoenixd` (`~/.phoenix`), the data of Alby Hub (`~/data`) and that of LNbits
   (`~/lnbits/data`).
-- Bewahre Sicherungen, die du vor einem Update anlegst (siehe [Updates durchführen](/operations/updates/)), nicht
-  länger als nötig auf. Sie enthalten dieselben Geheimnisse wie die Originale. Den Befehl zum Aufräumen findest du
-  am Ende von [Updates durchführen](/operations/updates/#sicherungen-nach-dem-update-aufräumen).
-- **Snapshots** beim Anbieter enthalten ebenfalls Geheimnisse. Bewahre sie nicht ungeschützt auf.
+- Do not keep backups you create before an update (see [Running updates](/operations/updates/)) longer than
+  necessary. They contain the same secrets as the originals. You find the cleanup command at the end of
+  [Running updates](/operations/updates/#clean-up-backups-after-the-update).
+- **Snapshots** at the provider also contain secrets. Do not keep them unprotected.
 
-## Wenig Guthaben auf dem Server
+## Little balance on the server
 
-Was nicht gebraucht wird, liegt woanders (Cold Storage). Das begrenzt den Schaden, falls doch etwas schiefgeht.
-Auch das Budget der NWC-Verbindung von LNbits dient diesem Zweck.
+What is not needed lives elsewhere (cold storage). That limits the damage if something does go wrong. The
+budget of the LNbits NWC connection serves the same purpose.

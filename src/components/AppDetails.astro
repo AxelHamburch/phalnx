@@ -3,17 +3,21 @@
  * Ausführliche Beschreibung aller Anwendungen für die Übersichtsseite.
  */
 import { APPS, inline } from '../config/apps';
+import { UI, langOf, localPath } from '../i18n';
+
+const lang = langOf(Astro);
+const t = UI[lang];
 ---
 
 {
 	APPS.map((app) => (
 		<>
 			<h2 id={app.id}>{app.name}</h2>
-			{app.paragraphs.map((p) => (
+			{app[lang].paragraphs.map((p) => (
 				<p set:html={inline(p)} />
 			))}
 			<p>
-				<a href={app.link}>Zum Kapitel {app.name} →</a>
+				<a href={localPath(lang, app.link)}>{t.appChapter} {app.name} →</a>
 			</p>
 		</>
 	))

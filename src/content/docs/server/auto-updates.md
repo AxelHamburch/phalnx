@@ -1,52 +1,51 @@
 ---
-title: Automatische Updates
-description: Sicherheitsupdates von Ubuntu automatisch einspielen und den Server nachts bei Bedarf neu starten.
+title: Automatic updates
+description: Install Ubuntu security updates automatically and reboot the server at night when needed.
 ---
 
-Ubuntu kann Sicherheitsupdates selbst einspielen. Das schließt bekannte Lücken, ohne dass du daran denken
-musst. Die Dienste, die du selbst installierst (phoenixd, Alby Hub, LNbits, Relay), aktualisieren sich nicht
-von allein. Dafür gibt es das Kapitel [Updates durchführen](/operations/updates/).
+Ubuntu can install security updates on its own. That closes known holes without you having to think about it.
+The services you install yourself (phoenixd, Alby Hub, LNbits, relay) do not update themselves. For those there
+is the chapter [Running updates](/operations/updates/).
 
-## Einschalten
+## Turn it on
 
 ```bash
 sudo dpkg-reconfigure -plow unattended-upgrades
 ```
 
-Antworte mit **Yes**. Dann öffnest du die Einstellungen:
+Answer with **Yes**. Then open the settings:
 
 ```bash
 sudo nano /etc/apt/apt.conf.d/50unattended-upgrades
 ```
 
-Prüfe, dass diese Zeile **nicht** auskommentiert ist (kein `//` davor):
+Check that this line is **not** commented out (no `//` in front):
 
 ```text
 "${distro_id}:${distro_codename}-security";
 ```
 
-## Feste Zeiten für Updates und Neustart
+## Fixed times for updates and reboot
 
-Standardmäßig spielt Ubuntu Updates **zu einer zufälligen Zeit** ein, oft gegen 06:00 mit einer
-Zufallsverzögerung von bis zu einer Stunde. Muss ein Dienst wie LNbits danach neu starten, passiert das zu einer
-krummen Zeit wie 06:36, und du weißt nicht, wer den Neustart ausgelöst hat. Deshalb legst du alles auf feste
-Zeiten:
+By default Ubuntu installs updates **at a random time**, often around 06:00 with a random delay of up to one
+hour. If a service like LNbits has to restart afterwards, that happens at an odd time like 06:36, and you do not
+know who triggered the restart. That is why you put everything on fixed times:
 
-| Uhrzeit | Was passiert |
+| Time | What happens |
 |---|---|
-| `__UPDATE_TIME__` | Ubuntu spielt Updates ein, ohne Zufallsverzögerung. |
-| `__REBOOT_TIME__` | Falls ein Neustart nötig ist (zum Beispiel nach einem Kernel-Update), startet der Server neu. |
+| `__UPDATE_TIME__` | Ubuntu installs updates, without a random delay. |
+| `__REBOOT_TIME__` | If a reboot is needed (for example after a kernel update), the server reboots. |
 
-Ein Neustart zu **dieser** Zeit stammt also immer von den automatischen Updates. Ein Neustart zu einer anderen
-Zeit kam von dir, vom Anbieter oder von einem Absturz.
+So a reboot at **this** time always comes from the automatic updates. A reboot at any other time came from
+you, from the provider or from a crash.
 
-**1. Updates auf eine feste Zeit legen, ohne Zufallsverzögerung:**
+**1. Put updates on a fixed time, without a random delay:**
 
 ```bash
 sudo systemctl edit apt-daily-upgrade.timer
 ```
 
-Trage dort ein. Die leere Zeile `OnCalendar=` ist wichtig, sie löscht den Standardwert:
+Enter this there. The empty line `OnCalendar=` matters, it clears the default value:
 
 ```ini
 [Timer]
@@ -55,95 +54,95 @@ OnCalendar=*-*-* __UPDATE_TIME__
 RandomizedDelaySec=0
 ```
 
-Speichere (Strg+X, Y, Enter) und prüfe:
+Save (Ctrl+X, Y, Enter) and check:
 
 ```bash
 systemctl list-timers apt-daily-upgrade.timer
 ```
 
-In der Spalte `NEXT` muss die Zeit `__UPDATE_TIME__` stehen.
+The `NEXT` column must show the time `__UPDATE_TIME__`.
 
-**2. Automatische Dienst-Neustarts durch `needrestart` abschalten.** Nach Updates (zum Beispiel an der
-`libc`) startet `needrestart` sonst Dienste wie LNbits sofort neu, mitten in der Updatezeit:
+**2. Turn off automatic service restarts by `needrestart`.** After updates (for example to `libc`),
+`needrestart` otherwise restarts services like LNbits right away, in the middle of the update window:
 
 ```bash
 sudo mkdir -p /etc/needrestart/conf.d
 echo '$nrconf{restart} = "l";' | sudo tee /etc/needrestart/conf.d/99-no-autorestart.conf
 ```
 
-`"l"` heißt: nur auflisten, nichts neu starten. Die Dienste laufen weiter. Der Neustart um `__REBOOT_TIME__` sorgt
-später für den Neustart mit den neuen Bibliotheken.
+`"l"` means: only list, restart nothing. The services keep running. The reboot at `__REBOOT_TIME__` later takes
+care of restarting with the new libraries.
 
-**3. Den Neustart auf eine feste Zeit legen.** Öffne die Datei wieder in `nano`:
+**3. Put the reboot on a fixed time.** Open the file in `nano` again:
 
 ```bash
 sudo nano /etc/apt/apt.conf.d/50unattended-upgrades
 ```
 
-Gehe mit Strg+End ans Dateiende und füge **in `nano`** (nicht im Terminal) diese zwei Zeilen ein:
+Go to the end of the file with Ctrl+End and paste these two lines **in `nano`** (not in the terminal):
 
 ```text
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "__REBOOT_TIME__";
 ```
 
-Speichere (Strg+X, Y, Enter). Der Server startet nur neu, wenn ein Update es verlangt (die Datei `/var/run/reboot-required` existiert). Gibt es
-nichts zu tun, bleibt er an.
+Save (Ctrl+X, Y, Enter). The server only reboots when an update requires it (the file
+`/var/run/reboot-required` exists). If there is nothing to do, it stays on.
 
-### Wann hat der Server zuletzt neu gestartet?
+### When did the server last reboot?
 
 ```bash
 last -x reboot shutdown | head
 ```
 
-Steht dort ein Neustart um `__REBOOT_TIME__`, kam er von den automatischen Updates. Das Protokoll der Updates
-liegt unter `/var/log/unattended-upgrades/`.
+If it shows a reboot at `__REBOOT_TIME__`, it came from the automatic updates. The update log is in
+`/var/log/unattended-upgrades/`.
 
-### Wichtige und dringende Updates sofort einspielen
+### Install important and urgent updates right away
 
-Die feste Zeit ist für den Normalfall. Gibt es eine **dringende Sicherheitslücke**, warte nicht bis zur Nacht,
-sondern spiele das Update selbst ein, **zu einer Zeit, die dir passt**:
+The fixed time is for the normal case. If there is an **urgent security hole**, do not wait for the night, but
+install the update yourself, **at a time that suits you**:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
 ```
 
-Dann prüfst du, ob ein Neustart nötig ist:
+Then check whether a reboot is needed:
 
 ```bash
 ls /var/run/reboot-required
 ```
 
-Kommt `No such file or directory`, ist **kein** Neustart nötig. Das ist der Normalfall. Gibt es die Datei, starte neu:
+If you get `No such file or directory`, **no** reboot is needed. That is the normal case. If the file exists,
+reboot:
 
 ```bash
 sudo reboot
 ```
 
-Nach dem Neustart ist die Datei weg, und der Neustart um `__REBOOT_TIME__` entfällt in dieser Nacht. Danach prüfst
-du wie im [Neustart-Test](/operations/reboot-test/), ob alles wieder läuft.
+After the reboot the file is gone, and the reboot at `__REBOOT_TIME__` is skipped that night. Then check as in
+the [reboot test](/operations/reboot-test/) whether everything is running again.
 
-Der Server kann auch aus anderen Gründen neu starten (Wartung des Anbieters, Absturz). Deshalb muss **nach
-jedem Neustart alles von allein wieder laufen**. Dafür sind drei Dinge nötig, die du in den nächsten
-Kapiteln einrichtest:
+The server can also reboot for other reasons (provider maintenance, crash). That is why **everything must run
+again on its own after every reboot**. This needs three things that you set up in the next chapters:
 
-- Alle Dienste sind mit `systemctl enable` aktiviert.
-- Alby Hub startet nach phoenixd und dem Relay (`After=` und `Wants=`).
-- Alby Hub entsperrt sich selbst (Auto-Unlock, siehe [Alby Hub](/services/albyhub/#auto-unlock)).
+- All services are enabled with `systemctl enable`.
+- Alby Hub starts after phoenixd and the relay (`After=` and `Wants=`).
+- Alby Hub unlocks itself (auto-unlock, see [Alby Hub](/services/albyhub/#auto-unlock)).
 
-Wer Auto-Unlock nicht nutzen will, setzt `Automatic-Reboot "false"` und startet nach Updates selbst neu,
-wenn er Zeit hat.
+If you do not want to use auto-unlock, set `Automatic-Reboot "false"` and reboot yourself after updates when
+you have time.
 
-## Prüfen
+## Check
 
-Der Probelauf installiert nichts, zeigt aber, ob die Einstellung funktioniert. Ein Tippfehler fällt sonst erst
-auf, wenn schon monatelang keine Sicherheitsupdates eingespielt wurden:
+The dry run installs nothing, but shows whether the setting works. Otherwise a typo only becomes apparent once
+no security updates have been installed for months:
 
 ```bash
 sudo unattended-upgrade --dry-run --debug 2>&1 | tail -5
 ```
 
-In Ordnung ist eine Zeile wie `No packages found that can be upgraded unattended ...`. Der Rest der
-Ausgabe ist egal. Bei `Traceback` oder `Error` prüfst du die Datei `50unattended-upgrades` auf Tippfehler.
+A line like `No packages found that can be upgraded unattended ...` is fine. The rest of the output does not
+matter. With `Traceback` or `Error`, check the file `50unattended-upgrades` for typos.
 
-Weiter mit den [Dienst-Benutzern](/server/service-users/).
+Continue with the [service users](/server/service-users/).

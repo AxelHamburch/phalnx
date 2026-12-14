@@ -1,161 +1,155 @@
 ---
-title: Notfall und Fehlersuche
-description: Was du tust, wenn du dich ausgesperrt hast, der lokale Relay oder Alby Hub ausfällt oder der Verdacht auf einen Einbruch besteht.
+title: Emergency and troubleshooting
+description: What to do if you have locked yourself out, the local relay or Alby Hub fails, or a break-in is suspected.
 ---
 
-## Ausgesperrt: die Web-Konsole
+## Locked out: the web console
 
-Hast du dich per SSH ausgesperrt (falscher Port, falscher Schlüssel, Fail2ban), kommst du über die
-**Web-Konsole** des Anbieters wieder auf den Server. Sie läuft nicht über SSH, deshalb gelten die
-SSH-Einstellungen dort nicht.
+If you have locked yourself out via SSH (wrong port, wrong key, Fail2ban), you get back onto the server through
+the provider's **web console**. It does not run over SSH, so the SSH settings do not apply there.
 
-1. Öffne im Kundenbereich des Anbieters die Web-Konsole.
-2. Melde dich als `__ADMIN_USER__` mit dem **Passwort** an (nicht mit dem Schlüssel).
-3. Behebe das Problem, zum Beispiel:
+1. Open the web console in the provider's customer area.
+2. Log in as `__ADMIN_USER__` with the **password** (not with the key).
+3. Fix the problem, for example:
 
    ```bash
    sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
    sudo systemctl restart ssh
    ```
 
-   Oder hebe eine Sperre von Fail2ban auf:
+   Or lift a Fail2ban ban:
 
    ```bash
    sudo fail2ban-client unban --all
    ```
 
-:::caution[In der Web-Konsole von Hand tippen]
-Tippe Benutzername und Passwort **Zeichen für Zeichen**. Beim Einfügen gehen Tasten verloren oder werden
-verändert. Stimmt das Tastaturlayout nicht (`z` und `y` vertauscht), siehe
-[Swap und Tastaturlayout](/server/swap-keyboard/).
+:::caution[Type by hand in the web console]
+Type user name and password **character by character**. When pasting, keys get lost or changed. If the keyboard
+layout is wrong (`z` and `y` swapped), see [Swap and keyboard layout](/server/swap-keyboard/).
 :::
 
-Weitere Fälle:
+Other cases:
 
-- **`Login incorrect`:** Tippfehler, falsches Layout oder das Passwort wurde geändert. Das Root-Passwort des
-  Anbieters hilft hier nicht, denn nur `__ADMIN_USER__` darf sich anmelden.
-- **Fail2ban sperrt dich auch per SSH aus (zum Beispiel durch den Jail `sshd`):** Entsperre dich über die
-  Web-Konsole mit `sudo fail2ban-client unban --all`.
+- **`Login incorrect`:** typo, wrong layout or the password was changed. The provider's root password does not
+  help here, because only `__ADMIN_USER__` may log in.
+- **Fail2ban also locks you out via SSH (for example through the `sshd` jail):** unban yourself through the web
+  console with `sudo fail2ban-client unban --all`.
 
-## Der lokale Relay fällt aus
+## The local relay fails
 
-LNbits liest aus der NWC-Adresse nur **ein** `relay=` und schaltet nicht selbst um. Fällt der lokale Relay
-aus, stellst du es von Hand auf den offiziellen:
+LNbits reads only **one** `relay=` from the NWC address and does not switch over by itself. If the local relay
+fails, you switch it by hand to the official one:
 
-1. In der NWC-Adresse von LNbits das `relay=` auf den offiziellen Relay ändern:
+1. In the LNbits NWC address, change `relay=` to the official relay:
    `relay=wss://relay.getalby.com`
-2. Speichern und LNbits neu starten: `sudo systemctl restart lnbits`.
-3. Alby Hub hört dort schon, denn der offizielle Relay steht in seiner `RELAY`-Liste.
-4. Repariere danach den lokalen Relay und stelle die Adresse zurück.
+2. Save and restart LNbits: `sudo systemctl restart lnbits`.
+3. Alby Hub already listens there, because the official relay is in its `RELAY` list.
+4. Afterwards repair the local relay and switch the address back.
 
-Teste den Notweg **einmal**, bevor du ihn brauchst: Relay stoppen (`sudo systemctl stop relay`), `relay=` in
-LNbits auf den offiziellen setzen, LNbits neu starten, 100 Sats zahlen. Danach zurückstellen und den Relay
-wieder starten.
+Test the fallback **once** before you need it: stop the relay (`sudo systemctl stop relay`), set `relay=` in
+LNbits to the official one, restart LNbits, pay 100 sats. Then switch back and start the relay again.
 
-## Alby Hub fällt aus: LNbits direkt mit phoenixd
+## Alby Hub fails: LNbits directly with phoenixd
 
-Fällt **Alby Hub** aus, kannst du LNbits als Notlösung direkt auf phoenixd umstellen. Finanzierungsquelle
-`PhoenixdWallet`, Adresse `http://127.0.0.1:9740` und das Passwort von phoenixd. Dabei gilt:
+If **Alby Hub** fails, you can switch LNbits directly to phoenixd as a stopgap. Funding source `PhoenixdWallet`,
+address `http://127.0.0.1:9740` and the phoenixd password. The following applies:
 
-:::danger[Das Limit von NWC entfällt]
-Mit dem Vollzugriffs-Passwort kann LNbits (und jeder, der LNbits übernimmt) wieder alles: zahlen, senden und
-den Kanal schließen. Nutze diesen Weg nur kurz.
+:::danger[The NWC limit is gone]
+With the full-access password, LNbits (and anyone who takes over LNbits) can do everything again: pay, send and
+close the channel. Only use this route briefly.
 :::
 
-- Trage das Passwort **nicht vorab** ein. Hole es erst im Ernstfall aus
+- Do **not** enter the password in advance. Only fetch it in an emergency from
   `/home/uphoenixd/.phoenix/phoenix.conf` (`sudo cat`).
-- Die [Port-Regel](/services/port-rules/) muss `ulnbits` den Port 9740 dann erlauben. Das ist eine **bewusste**
-  Änderung: Nimm `ulnbits` in die erste Zeile der nft-Datei auf und lade neu mit
-  `sudo systemctl reload nft-local`.
-- Danach so schnell wie möglich zurück auf NWC, die Regel wieder entfernen und das Passwort aus der
-  LNbits-Konfiguration löschen.
-- Halte in der Zwischenzeit möglichst wenig Guthaben im Kanal.
+- The [port rule](/services/port-rules/) must then allow `ulnbits` to use port 9740. This is a **deliberate**
+  change: add `ulnbits` to the first line of the nft file and reload with `sudo systemctl reload nft-local`.
+- Afterwards go back to NWC as quickly as possible, remove the rule again and delete the password from the LNbits
+  configuration.
+- Keep as little balance in the channel as possible in the meantime.
 
-## Ein Dienst startet nicht
+## A service does not start
 
 ```bash
-sudo systemctl status <Dienst> --no-pager
-sudo journalctl -u <Dienst> -n 50 --no-pager
+sudo systemctl status <service> --no-pager
+sudo journalctl -u <service> -n 50 --no-pager
 ```
 
-Typische Ursachen:
+Typical causes:
 
-- **Tippfehler in der `.service`-Datei oder der Konfiguration.** Das Log nennt die Zeile.
-- **Falscher Pfad bei `ExecStart`.** Prüfe, dass die Datei existiert und dem richtigen Benutzer gehört.
-- **Die Sandbox ist zu streng.** Lockere testweise `ProtectHome` und `BindPaths` und prüfe das Log.
-- **Ein Benutzer in den Port-Regeln fehlt.** Läuft ein Dienst nach den Port-Regeln nicht mehr, sieh nach, ob
-  eine Verbindung zu einem Port abgelehnt wird.
-- **`Active: activating (auto-restart)`:** Der Dienst stürzt ab und systemd startet ihn alle 5 Sekunden neu
-  (`RestartSec=5`). Das Log zeigt den Grund.
+- **Typo in the `.service` file or the configuration.** The log names the line.
+- **Wrong path in `ExecStart`.** Check that the file exists and belongs to the right user.
+- **The sandbox is too strict.** Loosen `ProtectHome` and `BindPaths` as a test and check the log.
+- **A user is missing from the port rules.** If a service stops working after the port rules, check whether a
+  connection to a port is refused.
+- **`Active: activating (auto-restart)`:** The service crashes and systemd restarts it every 5 seconds
+  (`RestartSec=5`). The log shows the reason.
 
-## Bei Verdacht auf einen Einbruch
+## If a break-in is suspected
 
-:::danger[Nicht reparieren]
-Repariere nichts am betroffenen System. Reagiere in dieser Reihenfolge:
+:::danger[Do not repair]
+Do not repair anything on the affected system. React in this order:
 :::
 
-1. **Guthaben abziehen:** Schließe den Kanal und schicke das Geld an eine Bitcoin-Adresse, die du kontrollierst
-   (siehe unten).
-2. **Schlüssel rotieren:** Neue SSH-Schlüssel, neue Passwörter, neue NWC-Verbindungen.
-3. **Server neu aufsetzen** und diese Anleitung von vorn durchgehen. Hole die Daten nur aus Sicherungen, die
-   du vor dem Verdacht angelegt hast.
+1. **Withdraw the balance:** Close the channel and send the money to a Bitcoin address you control (see below).
+2. **Rotate keys:** new SSH keys, new passwords, new NWC connections.
+3. **Set up the server again** and go through this guide from the start. Only take data from backups you created
+   before the suspicion.
 
-### Kanal schließen und Guthaben in Sicherheit bringen
+### Close the channel and bring the balance to safety
 
-Dafür brauchst du drei Angaben:
+For this you need three values:
 
-| Angabe | Woher |
+| Value | Where from |
 |---|---|
-| `<Kanal-ID>` | Der Wert `channelId` aus `phoenix-cli getinfo` (siehe [Updates durchführen](/operations/updates/#phoenixd)). Du brauchst nur die lange Zeichenfolge. |
-| `<Bitcoin-Adresse>` | Eine **On-Chain-Adresse** (beginnt mit `bc1`, `1` oder `3`) aus einer Wallet, die **du** kontrollierst und die **nicht** auf dem Server liegt, zum Beispiel eine Hardware-Wallet. Kopiere sie dort aus dem Empfangen-Bereich. |
-| `<Gebühr>` | Die Gebühr in **sat pro Byte** (sat/vB) für die Transaktion. Eine aktuelle Empfehlung zeigt [mempool.space](https://mempool.space) bei „Transaction Fees". Eine höhere Zahl bestätigt schneller, eine niedrigere kostet weniger. |
+| `<channel-id>` | The `channelId` value from `phoenix-cli getinfo` (see [Running updates](/operations/updates/#phoenixd)). You only need the long string. |
+| `<bitcoin-address>` | An **on-chain address** (starts with `bc1`, `1` or `3`) from a wallet that **you** control and that is **not** on the server, for example a hardware wallet. Copy it there from the receive section. |
+| `<fee>` | The fee in **sat per byte** (sat/vB) for the transaction. [mempool.space](https://mempool.space) shows a current recommendation under "Transaction Fees". A higher number confirms faster, a lower one costs less. |
 
-Die **Kanal-ID** liest du als `__ADMIN_USER__` so ab. Sie steht im Eintrag `channels` unter `channelId`:
+As `__ADMIN_USER__` you read the **channel ID** like this. It is in the `channels` entry under `channelId`:
 
 ```bash
 sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli getinfo
 ```
 
-Den Befehl zum Schließen führst du als `__ADMIN_USER__` aus:
+You run the close command as `__ADMIN_USER__`:
 
 ```bash
-sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli closechannel --channelId=<Kanal-ID> --address=<Bitcoin-Adresse> --feerateSatByte=<Gebühr>
+sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli closechannel --channelId=<channel-id> --address=<bitcoin-address> --feerateSatByte=<fee>
 ```
 
-Ersetze die Platzhalter **samt der spitzen Klammern**. Ein Beispiel mit Dummy-Werten, so sieht die Form aus:
-`--channelId=f80b…(64 Zeichen) --address=bc1q… --feerateSatByte=10`. phoenixd schließt den Kanal, und das
-Guthaben landet nach der Bestätigung auf der Adresse. Prüfe die Adresse sehr genau, eine Überweisung auf Bitcoin
-lässt sich nicht zurückholen.
+Replace the placeholders **including the angle brackets**. An example with dummy values, this is the shape:
+`--channelId=f80b…(64 characters) --address=bc1q… --feerateSatByte=10`. phoenixd closes the channel, and the
+balance lands on the address after confirmation. Check the address very carefully, a Bitcoin transfer cannot be
+reversed.
 
-**Das Ergebnis:** Klappt es, gibt der Befehl nach dem `sudo`-Passwort eine einzige Zeile aus, eine lange Zeichenfolge
-aus Ziffern und Buchstaben (64 Zeichen):
+**The result:** If it works, after the `sudo` password the command prints a single line, a long string of digits
+and letters (64 characters):
 
 ```text
-9f3c…(64 Zeichen, Beispiel)
+9f3c…(64 characters, example)
 ```
 
-Das ist die **Transaktions-ID** der Schließung. Du kannst sie in einem Block-Explorer wie
-[mempool.space](https://mempool.space) in das Suchfeld einfügen und siehst dann den Stand: Zuerst steht die
-Transaktion unbestätigt im Mempool, danach zeigt der Explorer die Bestätigungen, sobald ein Block sie aufnimmt. Auch
-deine Zieladresse erscheint dort mit dem Betrag. Notiere die ID, bis das Geld bei dir angekommen ist. Kommt statt
-der Zeichenfolge eine Fehlermeldung, hat phoenixd den Kanal nicht geschlossen. Prüfe dann Kanal-ID, Adresse und
-Gebühr und gib den Befehl noch einmal ein.
+That is the **transaction ID** of the close. You can paste it into the search field of a block explorer like
+[mempool.space](https://mempool.space) and see the status: first the transaction sits unconfirmed in the mempool,
+then the explorer shows the confirmations as soon as a block includes it. Your destination address also appears
+there with the amount. Note the ID until the money has arrived. If an error message comes instead of the string,
+phoenixd has not closed the channel. Then check channel ID, address and fee and enter the command again.
 
-:::tip[Lege den Befehl vorher bereit]
-Im Ernstfall zählt jede Minute, und du bist aufgeregt. Lege dir den Befehl darum **schon jetzt fertig ausgefüllt** im
-Passwortmanager ab: mit deiner **Kanal-ID**, einer **Bitcoin-Adresse, die du selbst verwahrst** (zum Beispiel einer
-Hardware-Wallet) und einer **Gebühr**, die zügig bestätigt wird. Dann musst du im Fall der Fälle nur noch kopieren,
-einfügen und die Gebühr kurz mit [mempool.space](https://mempool.space) vergleichen. So bist du vorbereitet und kannst
-schnell reagieren. Prüfe den Eintrag gelegentlich: Hat sich die Kanal-ID geändert (zum Beispiel nach einem neuen
-Kanal), passe ihn an, und teste die Adresse vorher mit einem kleinen Betrag.
+:::tip[Prepare the command in advance]
+In an emergency every minute counts, and you are nervous. So store the command **fully filled in right now** in
+the password manager: with your **channel ID**, a **Bitcoin address you hold yourself** (for example a hardware
+wallet) and a **fee** that confirms quickly. Then, if it comes to it, you only have to copy, paste and briefly
+compare the fee with [mempool.space](https://mempool.space). That way you are prepared and can react quickly.
+Check the entry now and then: if the channel ID has changed (for example after a new channel), update it, and
+test the address beforehand with a small amount.
 :::
 
-Kommst du per SSH nicht mehr auf den Server, geht es auch über die **Web-Konsole** des Anbieters. Hast du den
-**Seed** gesichert, kannst du das Guthaben notfalls auch auf einem neuen Gerät mit phoenixd wiederherstellen.
+If you can no longer get onto the server via SSH, it also works through the provider's **web console**. If you
+have backed up the **seed**, you can, if necessary, also restore the balance on a new device with phoenixd.
 
-## Weitere Hilfe
+## Further help
 
-- Die [Prüfliste](/operations/checklist/) zeigt, ob die Härtung noch stimmt.
-- Die Kapitel dieser Anleitung haben jeweils einen Abschnitt „Wenn es nicht klappt".
-- Kommst du nicht weiter, hilft eine KI. Wie du ihr den Fehler übergibst, ohne Geheimnisse preiszugeben, steht
-  unter [Hilfe bei Fehlern](/start/preparation/#hilfe-bei-fehlern-eine-ki-fragen).
+- The [checklist](/operations/checklist/) shows whether the hardening still holds.
+- The chapters of this guide each have an "If it does not work" section.
+- If you get stuck, an AI can help. How to hand it the error without revealing secrets is described under
+  [Help with errors](/start/preparation/#help-with-errors-ask-an-ai).

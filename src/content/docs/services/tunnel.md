@@ -1,78 +1,76 @@
 ---
-title: SSH-Tunnel
-description: Alby Hub und die Ersteinrichtung von LNbits über einen SSH-Tunnel erreichen, ohne einen Port zu öffnen.
+title: SSH tunnel
+description: Reach Alby Hub and the initial setup of LNbits through an SSH tunnel, without opening a port.
 ---
 
-## Was ein Tunnel ist
+## What a tunnel is
 
-Alby Hub und LNbits sind von außen nicht erreichbar. Dein Browser auf dem PC kommt deshalb nicht direkt hin.
-Ein SSH-Tunnel leitet einen Port deines PCs durch die bestehende SSH-Verbindung zum Server weiter:
+Alby Hub and LNbits cannot be reached from outside. So the browser on your PC cannot get there directly. An SSH
+tunnel forwards a port on your PC through the existing SSH connection to the server:
 
 ```text
-Browser → localhost:8029 (PC) ══ SSH-Verbindung ══> 127.0.0.1:8029 (Server) → Alby Hub
+Browser → localhost:8029 (PC) ══ SSH connection ══> 127.0.0.1:8029 (server) → Alby Hub
 ```
 
-Für Alby Hub sieht es aus, als käme die Anfrage vom Server selbst. Der Datenverkehr ist durch SSH
-verschlüsselt, und es muss kein Port geöffnet werden. Deshalb braucht Alby Hub, das Geld bewegen kann, keine
-öffentliche Adresse.
+To Alby Hub it looks as if the request came from the server itself. The traffic is encrypted by SSH, and no
+port has to be opened. That is why Alby Hub, which can move money, needs no public address.
 
-## 1. Tunnel auf dem Server erlauben (einmalig)
+## 1. Allow the tunnel on the server (once)
 
-In der SSH-Härtung steht `AllowTcpForwarding no`, das blockiert Tunnel. Du stellst es auf „nur lokal" und
-erlaubst nur die Ziele Alby Hub und LNbits:
+The SSH hardening contains `AllowTcpForwarding no`, which blocks tunnels. You set it to "local only" and allow
+only the targets Alby Hub and LNbits:
 
 ```bash
 sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
 ```
 
-Die Zeile `AllowTcpForwarding no` ersetzt du durch:
+Replace the line `AllowTcpForwarding no` with:
 
 ```ini
 AllowTcpForwarding local
 PermitOpen 127.0.0.1:8029 127.0.0.1:5000
 ```
 
-- `local` erlaubt nur Tunnel vom PC zum Server, keine in die andere Richtung.
-- `PermitOpen` beschränkt die Ziele auf Alby Hub (8029) und LNbits (5000). Ein Tunnel zu anderen Ports wird
-  abgelehnt.
+- `local` allows only tunnels from the PC to the server, none in the other direction.
+- `PermitOpen` limits the targets to Alby Hub (8029) and LNbits (5000). A tunnel to other ports is refused.
 
 ```bash
 sudo sshd -t && sudo systemctl restart ssh
 ```
 
-`sshd -t` darf nichts ausgeben. Deine laufende Sitzung bleibt bestehen.
+`sshd -t` must print nothing. Your running session stays connected.
 
-## 2. Tunnel öffnen (auf dem PC)
+## 2. Open the tunnel (on your PC)
 
-In einem **eigenen Fenster** (PowerShell oder Git Bash):
+In a **separate window** (PowerShell or Git Bash):
 
 ```bash
 ssh -N -L 8029:127.0.0.1:8029 -L 5000:127.0.0.1:5000 __HOSTNAME__
 ```
 
-- `-L 8029:127.0.0.1:8029` heißt: „Port 8029 auf meinem PC → Port 8029 auf dem Server."
-- `-N` startet keine Shell, es werden nur die Tunnel offen gehalten. Das Fenster bleibt **leer**, das ist
-  normal. Es fragt nur nach der Passphrase deines Schlüssels.
-- Das Fenster muss **offen bleiben**, solange du den Tunnel brauchst. Mit **Strg+C** schließt du ihn.
+- `-L 8029:127.0.0.1:8029` means: "port 8029 on my PC → port 8029 on the server."
+- `-N` starts no shell, only the tunnels are kept open. The window stays **empty**, that is normal. It only
+  asks for the passphrase of your key.
+- The window must **stay open** as long as you need the tunnel. You close it with **Ctrl+C**.
 
-Der Kurzname `__HOSTNAME__` kommt aus der Datei `.ssh\config` (siehe [SSH härten](/server/ssh-hardening/)).
+The short name `__HOSTNAME__` comes from the `.ssh\config` file (see [SSH hardening](/server/ssh-hardening/)).
 
-## 3. Im Browser öffnen
+## 3. Open in the browser
 
-Solange das Tunnel-Fenster offen ist, erreichst du diese Adressen im Browser deines PCs:
+As long as the tunnel window is open, you reach these addresses in your PC's browser:
 
 - Alby Hub: `http://localhost:8029`
 - LNbits: `http://localhost:5000`
 
-:::note[Erst nach der Installation erreichbar]
-Der Tunnel leitet nur weiter. Hinter den Ports muss auch etwas laufen. Alby Hub und LNbits installierst du erst in
-den nächsten Kapiteln. Bis dahin zeigt der Browser „Verbindung abgelehnt" oder „Seite nicht erreichbar".
-Das ist normal und kein Fehler. Probiere die Adressen aus, sobald das jeweilige Kapitel erledigt ist.
+:::note[Reachable only after the installation]
+The tunnel only forwards. Something must be running behind the ports. You install Alby Hub and LNbits only in
+the next chapters. Until then the browser shows "connection refused" or "page not reachable". That is normal
+and not an error. Try the addresses as soon as the respective chapter is done.
 :::
 
-## Optional: Tunnel in `.ssh\config` eintragen
+## Optional: add the tunnel to `.ssh\config`
 
-Dann genügt `ssh -N __HOSTNAME__`:
+Then `ssh -N __HOSTNAME__` is enough:
 
 ```text
 Host __HOSTNAME__
@@ -84,19 +82,19 @@ Host __HOSTNAME__
     LocalForward 5000 127.0.0.1:5000
 ```
 
-Mit diesem Eintrag öffnet auch ein normales `ssh __HOSTNAME__` die Tunnel mit.
+With this entry, a normal `ssh __HOSTNAME__` opens the tunnels as well.
 
-## Wenn es nicht klappt
+## If it does not work
 
-- `channel 2: open failed: administratively prohibited`: `AllowTcpForwarding` oder `PermitOpen` stimmt nicht,
-  oder der Port steht nicht in `PermitOpen`.
-- `bind [127.0.0.1]:8029: Address already in use`: Auf dem PC läuft schon etwas auf diesem Port, meist ein
-  alter Tunnel. Schließe das alte Fenster.
-- Die Seite lädt nicht: Läuft der Dienst? `sudo systemctl status albyhub --no-pager`.
+- `channel 2: open failed: administratively prohibited`: `AllowTcpForwarding` or `PermitOpen` is wrong, or the
+  port is not in `PermitOpen`.
+- `bind [127.0.0.1]:8029: Address already in use`: Something on your PC is already using this port, usually an
+  old tunnel. Close the old window.
+- The page does not load: Is the service running? `sudo systemctl status albyhub --no-pager`.
 
 :::note
-Die Tunnel-Verbindung kommt auf dem Server vom Benutzer `__ADMIN_USER__`. Deshalb steht dieser Benutzer in
-den [Port-Regeln](/services/port-rules/) bei Port 8029.
+On the server, the tunnel connection comes from the user `__ADMIN_USER__`. That is why this user is listed in
+the [port rules](/services/port-rules/) for port 8029.
 :::
 
-Weiter mit [phoenixd](/services/phoenixd/).
+Continue with [phoenixd](/services/phoenixd/).

@@ -1,24 +1,24 @@
 ---
-title: Erste Anmeldung und Updates
-description: Als root anmelden, das System aktualisieren, Servername und Zeitzone setzen und die ersten Pakete installieren.
+title: First login and updates
+description: Log in as root, update the system, set server name and time zone and install the first packages.
 ---
 
-Dieser Schritt läuft **einmalig als `root`**, mit dem Passwort, das dir der Anbieter gegeben hat. Danach
-arbeitest du nur noch als eigener Admin-Benutzer.
+This step runs **once as `root`**, with the password your provider gave you. After that you only work as your
+own admin user.
 
-## Anmelden
+## Log in
 
-Auf deinem PC (Terminal, unter Windows PowerShell):
+On your PC (terminal, PowerShell on Windows):
 
 ```powershell
 ssh root@__SERVER_IP__
 ```
 
-Beim ersten Mal fragt SSH, ob du dem Server vertraust. Antworte mit `yes`.
+The first time, SSH asks whether you trust the server. Answer with `yes`.
 
-## System aktualisieren und einrichten
+## Update and set up the system
 
-Auf dem Server als `root`:
+On the server as `root`:
 
 ```bash
 apt update && apt upgrade -y
@@ -33,31 +33,31 @@ timedatectl set-timezone __TIMEZONE__
 apt install -y ufw fail2ban unattended-upgrades curl nano
 ```
 
-Bei Rückfragen zu Konfigurationsdateien behältst du die vorhandene Version.
+If asked about configuration files, keep the existing version.
 
-## Neustart
+## Reboot
 
-Starte den Server jetzt einmal neu. Damit ist ein neuer Kernel aktiv, und der neue Servername greift überall:
+Reboot the server once now. That activates a new kernel, and the new server name takes effect everywhere:
 
 ```bash
 reboot
 ```
 
-Warte etwa eine Minute und melde dich dann wieder als `root` an:
+Wait about a minute and then log in again as `root`:
 
 ```powershell
 ssh root@__SERVER_IP__
 ```
 
-## Prüfen
+## Check
 
-In der Eingabezeile steht jetzt `root@__HOSTNAME__` statt des alten Namens vom Anbieter. Dann prüfst du:
+The prompt now shows `root@__HOSTNAME__` instead of the provider's old name. Then check:
 
 ```bash
 hostnamectl
 timedatectl
 ```
 
-Es müssen dein Servername (`Static hostname: __HOSTNAME__`) und deine Zeitzone stehen.
+Your server name (`Static hostname: __HOSTNAME__`) and your time zone must appear.
 
-Weiter mit [Swap und Tastaturlayout](/server/swap-keyboard/).
+Continue with [Swap and keyboard layout](/server/swap-keyboard/).

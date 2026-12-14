@@ -8,9 +8,13 @@
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
 import QRCode from 'qrcode';
 import build from '../config/build.json';
+import { UI, langOf } from '../i18n';
+
+const lang = langOf(Astro);
+const t = UI[lang];
 
 const ADDRESS = 'phalnx@21mio.space';
-const when = build.date ? new Date(build.date).toLocaleString('de-DE', { timeZone: 'UTC' }) + ' UTC' : '';
+const when = build.date ? new Date(build.date).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { timeZone: 'UTC' }) + ' UTC' : '';
 const qr = await QRCode.toString(ADDRESS, {
 	type: 'svg',
 	margin: 1,
@@ -19,11 +23,11 @@ const qr = await QRCode.toString(ADDRESS, {
 });
 ---
 
-<span class="phalnx-build" title={`Bitcoin-Blockhöhe beim Erstellen dieser Seite${when ? ` (${when})` : ''}`}>
+<span class="phalnx-build" title={`${t.buildTitle}${when ? ` (${when})` : ''}`}>
 	build: {build.block}
 </span>
-<button type="button" class="phalnx-donate-btn" aria-haspopup="dialog" title="Sats spenden">
-	<span class="sr-only">Spenden</span>
+<button type="button" class="phalnx-donate-btn" aria-haspopup="dialog" title={t.donate}>
+	<span class="sr-only">{t.donateShort}</span>
 	<svg
 		aria-hidden="true"
 		width="20"
@@ -43,24 +47,24 @@ const qr = await QRCode.toString(ADDRESS, {
 </button>
 <Default {...Astro.props} />
 
-<template class="phalnx-donate-tpl">
+<template class="phalnx-donate-tpl" data-label={t.donate}>
 	<div class="phalnx-donate-head">
 		<img src="/favicon.png" alt="" width="48" height="48" />
-		<p><strong>Gefällt dir die Anleitung?</strong><br />Dann freuen wir uns über ein paar Sats.</p>
+		<p set:html={t.donateLead} />
 	</div>
 	<a
 		class="phalnx-donate-qr"
 		href={`lightning:${ADDRESS}`}
-		title="Mit der Lightning-Wallet öffnen"
-		aria-label={`QR-Code der Lightning-Adresse ${ADDRESS}, anklicken öffnet die Wallet`}
+		title={t.donateOpen}
+		aria-label={t.donateQr(ADDRESS)}
 		set:html={qr}
 	></a>
 	<p class="phalnx-donate-row">
 		<a href={`lightning:${ADDRESS}`}><code>{ADDRESS}</code></a>
-		<button type="button" data-act="copy" data-address={ADDRESS}>Kopieren</button>
+		<button type="button" data-act="copy" data-address={ADDRESS} data-copied={t.copied} data-failed={t.copyFailed}>{t.copy}</button>
 	</p>
-	<p class="phalnx-donate-hint">Lightning-Adresse. Scanne den Code mit deiner Lightning-Wallet.</p>
-	<p class="phalnx-donate-actions"><button type="button" data-act="close">Schließen</button></p>
+	<p class="phalnx-donate-hint">{t.donateHint}</p>
+	<p class="phalnx-donate-actions"><button type="button" data-act="close">{t.close}</button></p>
 </template>
 
 <script>
@@ -71,7 +75,7 @@ const qr = await QRCode.toString(ADDRESS, {
 		if (!tpl) return;
 		dialog = document.createElement('dialog');
 		dialog.className = 'phalnx-donate-dialog';
-		dialog.setAttribute('aria-label', 'Sats spenden');
+		dialog.setAttribute('aria-label', tpl.dataset.label ?? '');
 		dialog.appendChild(tpl.content.cloneNode(true));
 		dialog.addEventListener('click', async (e) => {
 			const t = e.target as HTMLElement;
@@ -81,9 +85,9 @@ const qr = await QRCode.toString(ADDRESS, {
 				const old = btn.textContent;
 				try {
 					await navigator.clipboard.writeText(btn.dataset.address ?? '');
-					btn.textContent = 'Kopiert';
+					btn.textContent = btn.dataset.copied ?? '';
 				} catch {
-					btn.textContent = 'Nicht möglich';
+					btn.textContent = btn.dataset.failed ?? '';
 				}
 				setTimeout(() => (btn.textContent = old), 1500);
 			}

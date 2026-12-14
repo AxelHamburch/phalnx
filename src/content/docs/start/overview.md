@@ -1,48 +1,48 @@
 ---
-title: Überblick und Architektur
-description: Wie die Bausteine zusammenspielen, welche Namen und Ports verwendet werden und in welcher Reihenfolge alles startet.
+title: Overview and architecture
+description: How the components work together, which names and ports are used and in which order everything starts.
 ---
 
-## Die Bausteine
+## The components
 
-Das Bild zeigt den VPS mit seinen Bereichen. Pfeile sind erlaubte Verbindungen. Wo kein Pfeil ist, können zwei
-Bausteine nicht miteinander reden.
+The diagram shows the VPS with its zones. Arrows are allowed connections. Where there is no arrow, two
+components cannot talk to each other.
 
 ```mermaid
 %%{init: {"flowchart": {"padding": 16, "nodeSpacing": 30, "rankSpacing": 55, "subGraphTitleMargin": {"top": 6, "bottom": 14}}}}%%
 flowchart TB
-  V["Besucher<br/>Browser"]
-  A["Admin-PC<br/>SSH-Verbindung"]
+  V["Visitor<br/>browser"]
+  A["Admin PC<br/>SSH connection"]
 
-  subgraph PUB["Öffentlich erreichbar"]
+  subgraph PUB["Publicly reachable"]
     direction LR
-    C["Caddy<br/>Port 80 und 443"]
-    S["sshd<br/>SSH-Port, nur Schlüssel"]
+    C["Caddy<br/>port 80 and 443"]
+    S["sshd<br/>SSH port, keys only"]
   end
 
-  subgraph INT["Nur lokal, je Dienst ein eigener Benutzer"]
+  subgraph INT["Local only, one user per service"]
     direction LR
     L["LNbits<br/>127.0.0.1:5000"]
-    H["Alby Hub<br/>Port 8029, von außen gesperrt"]
+    H["Alby Hub<br/>port 8029, blocked from outside"]
     R["Relay (strfry)<br/>127.0.0.1:7777"]
   end
 
-  subgraph SAFE["Tresor"]
-    P["phoenixd<br/>127.0.0.1:9740<br/>hält den Seed"]
+  subgraph SAFE["Vault"]
+    P["phoenixd<br/>127.0.0.1:9740<br/>holds the seed"]
   end
 
-  AC["ACINQ-Node<br/>einziger Kanal-Partner"]
-  LN["Lightning-Netz"]
+  AC["ACINQ node<br/>only channel partner"]
+  LN["Lightning Network"]
 
   V -->|HTTPS| C
   A -->|SSH| S
-  C -->|Reverse Proxy| L
-  S -.->|Tunnel| H
+  C -->|reverse proxy| L
+  S -.->|tunnel| H
   L -->|NWC| R
   H -->|NWC| R
-  H -->|HTTP-API mit Passwort| P
-  P -->|ein Kanal, ausgehend| AC
-  AC -->|leitet weiter| LN
+  H -->|HTTP API with password| P
+  P -->|one channel, outgoing| AC
+  AC -->|forwards| LN
 
   classDef public fill:#fde68a,stroke:#b45309,color:#1f2937
   classDef internal fill:#bfdbfe,stroke:#1d4ed8,color:#1f2937
@@ -57,118 +57,118 @@ flowchart TB
   style SAFE fill:#f0fdf4,stroke:#15803d,color:#1f2937
 ```
 
-**Farben:** Gelb ist öffentlich erreichbar, Blau läuft nur lokal auf dem Server, Grün ist der Tresor mit dem
-Seed. Gestrichelte Linien laufen **durch den SSH-Tunnel**. Du erreichst Alby Hub also nie über eine Webseite
-im Internet.
+**Colors:** Yellow is publicly reachable, blue runs only locally on the server, green is the vault with the
+seed. Dashed lines run **through the SSH tunnel**. So you never reach Alby Hub through a website on the
+internet.
 
-phoenixd spricht **nicht** selbst mit dem Lightning-Netz. Es hat genau **einen Kanal zum Node von ACINQ**, dem
-Anbieter von phoenixd, und ACINQ leitet Zahlungen weiter. Dein Knoten ist damit ein **versteckter** (privater)
-Knoten: Er ist im Netz nicht öffentlich angekündigt und nimmt keine Verbindungen von außen an.
+phoenixd does **not** talk to the Lightning Network itself. It has exactly **one channel to the node of
+ACINQ**, the provider of phoenixd, and ACINQ forwards payments. Your node is therefore a **hidden** (private)
+node: it is not publicly announced in the network and accepts no connections from outside.
 
-### So läuft eine Zahlung
+### How a payment works
 
-Wenn jemand in LNbits eine Rechnung bezahlt, spricht LNbits nie direkt mit phoenixd. Die Anfrage geht über
-den Relay an Alby Hub, und nur Alby Hub darf phoenixd ansprechen.
+When someone pays an invoice in LNbits, LNbits never talks to phoenixd directly. The request goes through the
+relay to Alby Hub, and only Alby Hub may talk to phoenixd.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor Nutzer as Nutzer in LNbits
+  actor User as User in LNbits
   participant L as LNbits
   participant R as Relay
   participant H as Alby Hub
   participant P as phoenixd
-  participant N as ACINQ-Node
+  participant N as ACINQ node
 
-  Nutzer->>L: Rechnung bezahlen
-  L->>R: NWC-Anfrage (verschlüsselt)
-  R->>H: Anfrage weitergeben
-  H->>H: Budget der Verbindung prüfen
-  H->>P: Zahlung auslösen (HTTP-API)
-  P->>N: Zahlung senden
-  Note over N: leitet ins Lightning-Netz weiter
-  N-->>P: Bestätigung
-  P-->>H: Ergebnis
-  H-->>R: NWC-Antwort (verschlüsselt)
-  R-->>L: Antwort weitergeben
-  L-->>Nutzer: Bezahlt
+  User->>L: Pay invoice
+  L->>R: NWC request (encrypted)
+  R->>H: Pass on request
+  H->>H: Check the connection's budget
+  H->>P: Trigger payment (HTTP API)
+  P->>N: Send payment
+  Note over N: forwards into the Lightning Network
+  N-->>P: Confirmation
+  P-->>H: Result
+  H-->>R: NWC response (encrypted)
+  R-->>L: Pass on response
+  L-->>User: Paid
 ```
 
-Das **Budget** in Schritt 4 begrenzt den Schaden: Wer LNbits übernimmt, kann nur so viel ausgeben, wie die
-NWC-Verbindung erlaubt.
+The **budget** in step 4 limits the damage: whoever takes over LNbits can only spend as much as the NWC
+connection allows.
 
-### Die Bausteine im Einzelnen
+### The components in detail
 
-| Baustein | Aufgabe |
+| Component | Task |
 |---|---|
-| **phoenixd** | Der Lightning-Knoten. Hält Seed und Kanal. |
-| **Alby Hub** | Steuert phoenixd und vergibt NWC-Verbindungen mit Budget. Nur über einen SSH-Tunnel erreichbar. |
-| **Relay (strfry)** | Leitet die NWC-Nachrichten lokal weiter, ohne Umweg über das Internet. |
-| **LNbits** | Weboberfläche mit Wallets und Erweiterungen. Zahlt nur über NWC, mit Budget. |
-| **Caddy** | Macht nur LNbits öffentlich, mit HTTPS und Passwortschutz für den Admin-Bereich. |
+| **phoenixd** | The Lightning node. Holds seed and channel. |
+| **Alby Hub** | Controls phoenixd and hands out NWC connections with a budget. Reachable only through an SSH tunnel. |
+| **Relay (strfry)** | Forwards the NWC messages locally, without a detour through the internet. |
+| **LNbits** | Web interface with wallets and extensions. Pays only via NWC, with a budget. |
+| **Caddy** | Makes only LNbits public, with HTTPS and password protection for the admin area. |
 
-Alby Hub und LNbits sprechen **nie direkt** miteinander. Beide verbinden sich ausgehend zum Relay.
-LNbits schickt eine verschlüsselte Anfrage an den Relay, der Relay gibt sie an Alby Hub weiter, die
-Antwort läuft auf demselben Weg zurück. Der Relay kann den Inhalt nicht lesen.
+Alby Hub and LNbits **never** talk to each other directly. Both connect outgoing to the relay. LNbits sends an
+encrypted request to the relay, the relay passes it on to Alby Hub, and the answer travels back the same way.
+The relay cannot read the content.
 
-## Namen und Vorgaben
+## Names and defaults
 
-Die Namen in der Tabelle kannst du ändern. Admin-Benutzer, Servername und SSH-Port stellst du über
-**Meine Werte** ein, die Dienst-Benutzer bleiben in dieser Anleitung fest.
+You can change the names in the table. You set admin user, server name and SSH port via **My values**, the
+service users stay fixed in this guide.
 
-| Was | Name | Zweck |
+| What | Name | Purpose |
 |---|---|---|
-| Server | `__HOSTNAME__` | Hostname |
-| Admin-Benutzer | `__ADMIN_USER__` | Der einzige Benutzer, der sich per SSH anmeldet und `sudo` darf |
-| Dienst-Benutzer 1 | `uphoenixd` | Nur für **phoenixd** (hält den Seed) |
-| Dienst-Benutzer 2 | `ualbyhub` | Nur für **Alby Hub** |
-| Dienst-Benutzer 3 | `ulnbits` | Nur für **LNbits** |
-| Dienst-Benutzer 4 | `urelay` | Nur für den **lokalen Relay** |
-| SSH-Port | `__SSH_PORT__` | Statt 22 |
+| Server | `__HOSTNAME__` | Host name |
+| Admin user | `__ADMIN_USER__` | The only user who logs in via SSH and may use `sudo` |
+| Service user 1 | `uphoenixd` | Only for **phoenixd** (holds the seed) |
+| Service user 2 | `ualbyhub` | Only for **Alby Hub** |
+| Service user 3 | `ulnbits` | Only for **LNbits** |
+| Service user 4 | `urelay` | Only for the **local relay** |
+| SSH port | `__SSH_PORT__` | Instead of 22 |
 
-Das Präfix `u` steht für „User des Dienstes". Der Admin-Benutzer muss immer von den Dienst-Benutzern getrennt
-sein.
+The prefix `u` stands for "user of the service". The admin user must always be separate from the service
+users.
 
 ## Ports
 
-| Port | Adresse | Programm | Erreichbar für |
+| Port | Address | Program | Reachable for |
 |---|---|---|---|
-| `__SSH_PORT__` | alle | sshd | alle (mit Schlüssel) |
-| 80, 443 | alle | Caddy | alle |
+| `__SSH_PORT__` | all | sshd | everyone (with key) |
+| 80, 443 | all | Caddy | everyone |
 | 9740 | 127.0.0.1 | phoenixd | `ualbyhub`, `uphoenixd` |
-| 8029 | von außen durch die Firewall gesperrt | Alby Hub | `ualbyhub`, Admin nur über den SSH-Tunnel |
+| 8029 | blocked from outside by the firewall | Alby Hub | `ualbyhub`, admin only through the SSH tunnel |
 | 5000 | 127.0.0.1 | LNbits | `ulnbits`, `caddy` |
 | 7777 | 127.0.0.1 | Relay | `urelay`, `ualbyhub`, `ulnbits` |
 
-phoenixd verbindet sich selbst **ausgehend** mit dem Node von ACINQ (Port 9735) und hält dort seinen einen Kanal.
-Dafür musst du auf dem Server nichts öffnen. Die Firewall erlaubt ausgehenden Verkehr ohnehin. Eine Regel
-brauchst du nur, falls du ausgehende Verbindungen selbst einschränkst.
+phoenixd itself connects **outgoing** to the ACINQ node (port 9735) and keeps its one channel there. You do not
+need to open anything on the server for this. The firewall allows outgoing traffic anyway. You only need a rule
+if you restrict outgoing connections yourself.
 
-## Reihenfolge nach einem Neustart
+## Order after a reboot
 
 ```text
-phoenixd  →  relay  →  albyhub        lnbits (5 Sekunden später, ohne Abhängigkeit)
+phoenixd  →  relay  →  albyhub        lnbits (5 seconds later, without dependency)
 ```
 
-Alby Hub startet erst, wenn phoenixd und der Relay da sind. LNbits hängt **absichtlich nicht** von ihnen ab.
-So lässt sich die Finanzierungsquelle jederzeit umstellen, ohne dass ein gestoppter Dienst LNbits mit
-blockiert. Eine feste Wartezeit von 5 Sekunden gibt den anderen einen kleinen Vorsprung.
+Alby Hub starts only once phoenixd and the relay are up. LNbits **deliberately does not** depend on them. That
+way the funding source can be switched at any time without a stopped service blocking LNbits. A fixed wait of 5
+seconds gives the others a small head start.
 
-## Die Entscheidung: ein Server für alles
+## The decision: one server for everything
 
-phoenixd, Alby Hub, LNbits und der Relay laufen auf demselben Server. Das spart Kosten. Das Restrisiko
-(Root-Übernahme, Kernel-Lücke oder SSH-Fehler trifft alles) besteht aber auch bei einem Server nur mit
-Alby Hub. Es wird mit wenig Guthaben und der Härtung in dieser Anleitung klein gehalten.
+phoenixd, Alby Hub, LNbits and the relay run on the same server. That saves costs. The remaining risk (a root
+takeover, kernel vulnerability or SSH mistake affects everything) exists just the same on a server with only
+Alby Hub. It is kept small with little balance and the hardening in this guide.
 
-## Der Weg durch die Anleitung
+## The path through the guide
 
-1. **Teil A** richtet den Server ein und härtet ihn.
-2. **Teil B** installiert die Dienste in der Reihenfolge phoenixd, Alby Hub, Relay, LNbits, Caddy.
-3. **Teil C** prüft alles, zeigt Updates und den Notfall.
-4. **Teil D** ist optional: Telegram-Benachrichtigungen, das nächtliche Backup, die externe Sicherung und die Wiederherstellung.
+1. **Part A** sets up the server and hardens it.
+2. **Part B** installs the services in the order phoenixd, Alby Hub, relay, LNbits, Caddy.
+3. **Part C** checks everything, shows updates and emergencies.
+4. **Part D** is optional: Telegram notifications, the nightly backup, off-site storage and restore.
 
-Warum Caddy erst zuletzt kommt: Alby Hub und LNbits legen beim **ersten Aufruf** das Admin-Konto an. Wer die
-Seite zuerst öffnet, wird Admin. Deshalb machst du die Ersteinrichtung über den SSH-Tunnel, bevor etwas
-öffentlich ist.
+Why Caddy comes last: Alby Hub and LNbits create the admin account on the **first visit**. Whoever opens the
+page first becomes admin. That is why you do the initial setup through the SSH tunnel, before anything is
+public.
 
-Weiter mit der [Vorbereitung](/start/preparation/).
+Continue with the [preparation](/start/preparation/).

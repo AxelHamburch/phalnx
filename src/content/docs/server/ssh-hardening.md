@@ -1,19 +1,18 @@
 ---
-title: SSH härten und Firewall
-description: SSH nur mit Schlüssel, ohne Root, auf einem eigenen Port, und die Firewall mit den drei nötigen Ports.
+title: SSH hardening and firewall
+description: SSH with keys only, without root, on a custom port, and the firewall with the three ports needed.
 ---
 
-Jetzt wird SSH eng gestellt: nur Schlüssel, kein Passwort, kein Root, ein eigener Port, ein erlaubter
-Benutzer. Dazu kommt die Firewall.
+Now SSH gets locked down: keys only, no password, no root, a custom port, one allowed user. Plus the firewall.
 
-Alle Befehle als `__ADMIN_USER__` auf dem Server. Das Fenster mit der Root-Sitzung bleibt offen, bis alle
-Tests bestanden sind.
+All commands as `__ADMIN_USER__` on the server. The window with the root session stays open until all tests
+have passed.
 
-## Die Konfiguration anlegen
+## Create the configuration
 
-Statt `sshd_config` zu ändern, legst du eine eigene Datei an. Der Name beginnt mit `00-`, weil bei SSH der
-**zuerst gelesene** Wert gilt. Cloud-Images bringen oft eine Datei `50-cloud-init.conf` mit
-`PasswordAuthentication yes` mit, die sonst gewinnen würde.
+Instead of changing `sshd_config`, you create a file of your own. The name starts with `00-`, because with SSH
+the **first value read** wins. Cloud images often ship a file `50-cloud-init.conf` with
+`PasswordAuthentication yes` that would otherwise win.
 
 ```bash
 sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
@@ -37,14 +36,13 @@ ClientAliveInterval 300
 ClientAliveCountMax 2
 ```
 
-- `AllowUsers` sorgt dafür, dass `uphoenixd`, `ualbyhub` und alle anderen sich **nie** per SSH anmelden
-  können.
-- `AllowTcpForwarding no` verhindert SSH-Tunnel. Für den Zugang zu Alby Hub erlaubst du später gezielt einen
-  (Kapitel [SSH-Tunnel](/services/tunnel/)).
+- `AllowUsers` makes sure that `uphoenixd`, `ualbyhub` and all others can **never** log in via SSH.
+- `AllowTcpForwarding no` prevents SSH tunnels. You later allow one specifically for access to Alby Hub
+  (chapter [SSH tunnel](/services/tunnel/)).
 
-## Firewall öffnen, bevor SSH den Port wechselt
+## Open the firewall before SSH changes the port
 
-Sonst sperrst du dich aus:
+Otherwise you lock yourself out:
 
 ```bash
 sudo ufw default deny incoming
@@ -58,25 +56,25 @@ sudo ufw allow 443/tcp comment 'HTTPS (Caddy)'
 sudo ufw enable
 ```
 
-Bestätige mit `y`. Die laufende SSH-Sitzung bleibt bestehen. Danach:
+Confirm with `y`. The running SSH session stays connected. Then:
 
 ```bash
 sudo ufw status verbose
 ```
 
-## Konfiguration prüfen
+## Check the configuration
 
 ```bash
 sudo sshd -t
 ```
 
-Keine Ausgabe heißt in Ordnung. Dann siehst du, was SSH tatsächlich benutzen würde:
+No output means everything is fine. Then you see what SSH would actually use:
 
 ```bash
 sudo sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication|allowusers|authenticationmethods) '
 ```
 
-Die Ausgabe muss so aussehen (mit deinen Werten für Port und Benutzer):
+The output must look like this (with your values for port and user):
 
 ```text
 port __SSH_PORT__
@@ -86,10 +84,10 @@ allowusers __ADMIN_USER__
 authenticationmethods publickey
 ```
 
-## SSH neu starten (Ubuntu 24.04)
+## Restart SSH (Ubuntu 24.04)
 
-Unter Ubuntu 24.04 wird SSH über `ssh.socket` gestartet, und der Socket legt den Port fest. Ein `Port` in
-der Konfiguration reicht dann nicht. Deshalb schaltest du den Socket ab:
+On Ubuntu 24.04, SSH is started via `ssh.socket`, and the socket sets the port. A `Port` in the configuration
+is then not enough. That is why you turn the socket off:
 
 ```bash
 sudo systemctl disable --now ssh.socket
@@ -97,42 +95,42 @@ sudo systemctl enable --now ssh.service
 sudo systemctl restart ssh
 ```
 
-Kontrolle, auf welchem Port SSH lauscht:
+Check which port SSH listens on:
 
 ```bash
 sudo ss -tlnp | grep sshd
 ```
 
-Es muss `:__SSH_PORT__` erscheinen, nicht `:22`.
+`:__SSH_PORT__` must appear, not `:22`.
 
-## Tests (neues Fenster, altes offen lassen)
+## Tests (new window, keep the old one open)
 
-Auf dem PC:
+On your PC:
 
 ```powershell
 ssh -p __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ __ADMIN_USER__@__SERVER_IP__
 ```
 
-Das **muss gehen**. Die beiden nächsten müssen **scheitern**:
+This **must work**. The next two must **fail**:
 
 ```powershell
 ssh -p __SSH_PORT__ root@__SERVER_IP__
 ```
 
-Erwartet: `Permission denied (publickey)`.
+Expected: `Permission denied (publickey)`.
 
 ```powershell
 ssh -p __SSH_PORT__ -o PubkeyAuthentication=no __ADMIN_USER__@__SERVER_IP__
 ```
 
-Erwartet: scheitert, es erscheint **kein** Passwortfeld.
+Expected: fails, **no** password prompt appears.
 
-Erst wenn alle drei Tests wie erwartet ausgehen, schließt du die Root-Sitzung.
+Only when all three tests turn out as expected do you close the root session.
 
-## Praktisch: Kurzname auf dem PC
+## Handy: a short name on your PC
 
-Damit du nicht jedes Mal Port, Benutzer und Schlüssel tippen musst, legst du auf dem PC einen Eintrag in
-`C:\Users\<du>\.ssh\config` an. Die Datei hat keine Endung. Existiert sie nicht, legst du sie an:
+So that you do not have to type port, user and key every time, you create an entry in
+`C:\Users\<you>\.ssh\config` on your PC. The file has no extension. If it does not exist, create it:
 
 ```powershell
 if (-not (Test-Path $HOME\.ssh\config)) { New-Item -ItemType File $HOME\.ssh\config -Force }
@@ -147,22 +145,21 @@ Host __HOSTNAME__
     IdentityFile ~/.ssh/__SSH_KEY__
 ```
 
-Danach genügt:
+After that, this is enough:
 
 ```powershell
 ssh __HOSTNAME__
 ```
 
-## Notfall: ausgesperrt
+## Emergency: locked out
 
-Hast du dich ausgesperrt, öffnest du die **Web-Konsole** des Anbieters und meldest dich als
-`__ADMIN_USER__` mit Passwort an (die Konsole läuft nicht über SSH). Korrigiere
-`/etc/ssh/sshd_config.d/00-hardening.conf` und starte SSH neu:
+If you have locked yourself out, open the provider's **web console** and log in as `__ADMIN_USER__` with the
+password (the console does not run over SSH). Fix `/etc/ssh/sshd_config.d/00-hardening.conf` and restart SSH:
 
 ```bash
 sudo systemctl restart ssh
 ```
 
-Weitere Hinweise stehen im Kapitel [Notfall und Fehlersuche](/operations/emergency/).
+More hints are in the chapter [Emergency and troubleshooting](/operations/emergency/).
 
-Weiter mit [Fail2ban für SSH](/server/fail2ban-ssh/).
+Continue with [Fail2ban for SSH](/server/fail2ban-ssh/).

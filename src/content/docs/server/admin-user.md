@@ -1,52 +1,52 @@
 ---
-title: Admin-Benutzer
-description: Einen eigenen Benutzer für die Anmeldung und für sudo anlegen, getrennt von den Dienst-Benutzern.
+title: Admin user
+description: Create your own user for logging in and for sudo, separate from the service users.
 ---
 
-Ab jetzt meldest du dich nicht mehr als `root` an, sondern als eigener Admin-Benutzer. Er ist der **einzige**
-Benutzer, der sich per SSH anmelden und `sudo` benutzen darf. Die Dienste (phoenixd, Alby Hub und so weiter)
-bekommen später eigene Benutzer, die sich nie anmelden können.
+From now on you no longer log in as `root`, but as your own admin user. It is the **only** user allowed to log
+in via SSH and use `sudo`. The services (phoenixd, Alby Hub and so on) later get their own users that can never
+log in.
 
-## Benutzer anlegen
+## Create the user
 
-Auf dem Server als `root`:
+On the server as `root`:
 
 ```bash
 adduser __ADMIN_USER__
 ```
 
-Vergib ein **starkes, langes Passwort** (Passwortmanager). Die Fragen nach Name und Telefon lässt du leer.
+Choose a **strong, long password** (password manager). Leave the questions about name and phone empty.
 
 ```bash
 usermod -aG sudo __ADMIN_USER__
 ```
 
-## Wofür das Passwort gebraucht wird
+## What the password is needed for
 
-Das Passwort brauchst du für zwei Dinge:
+You need the password for two things:
 
-- für `sudo`,
-- für die Anmeldung über die **Web-Konsole** deines Anbieters. Das ist das Terminal im Browser, das du im
-  Kundenbereich des Anbieters öffnest, falls du dich per SSH nicht mehr anmelden kannst (Notzugang).
+- for `sudo`,
+- for logging in through your provider's **web console**. That is the terminal in the browser that you open in
+  the provider's customer area if you can no longer log in via SSH (emergency access).
 
-Für die normale Anmeldung per SSH wird es **nicht** gebraucht, dort gilt nur der Schlüssel. Weil die
-Web-Konsole aber nicht über SSH läuft, ist dieses Passwort ihr einziger Schutz. Wähle deshalb ein langes
-Passwort mit Buchstaben und Ziffern. Exotische Sonderzeichen machen das Tippen in der Web-Konsole
-schwieriger (siehe [Swap und Tastaturlayout](/server/swap-keyboard/)).
+It is **not** needed for the normal SSH login, only the key counts there. But because the web console does not
+run over SSH, this password is its only protection. So choose a long password with letters and digits. Exotic
+special characters make typing in the web console harder (see
+[Swap and keyboard layout](/server/swap-keyboard/)).
 
-## Prüfen
+## Check
 
 ```bash
 id __ADMIN_USER__
 ```
 
-Die Ausgabe sieht ähnlich aus wie diese:
+The output looks similar to this:
 
 ```text
 uid=1000(__ADMIN_USER__) gid=1000(__ADMIN_USER__) groups=1000(__ADMIN_USER__),27(sudo),100(users)
 ```
 
-Entscheidend ist, dass hinter `groups=` der Eintrag `27(sudo)` steht. Die Zahl vor der Klammer ist die
-numerische Gruppen-ID, in der Klammer steht der Name. Fehlt `sudo`, wiederhole `usermod -aG sudo __ADMIN_USER__`.
+What matters is that `27(sudo)` appears after `groups=`. The number before the bracket is the numeric group ID,
+the name is in the bracket. If `sudo` is missing, repeat `usermod -aG sudo __ADMIN_USER__`.
 
-Weiter mit dem [SSH-Schlüssel](/server/ssh-keys/).
+Continue with the [SSH key](/server/ssh-keys/).

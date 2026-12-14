@@ -9,3 +9,5 @@ dist/
 # Wird bei jedem Build erzeugt (scripts/build-llms.mjs)
 public/llms.txt
 public/llms-full.txt
+public/de/llms.txt
+public/de/llms-full.txt

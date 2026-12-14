@@ -32,10 +32,22 @@ Die Seite zeigt oben neben dem GitHub-Symbol `build: <Blockhöhe>`. Die Blockhö
   wiederholen oder dem Nutzer sagen, dass der Stempel veraltet ist.
 - `src/config/build.json` gehört mit in jeden Commit, der einen Build auslöst.
 
+## Zwei Sprachen
+
+Die Anleitung gibt es englisch (Standard, unter `/`, Seiten in `src/content/docs/`) und deutsch (unter `/de/`,
+Seiten in `src/content/docs/de/`, gleiche Dateinamen). **Jede inhaltliche Änderung muss in beiden Sprachen
+gemacht werden.**
+
+- Interne Links: deutsch mit `/de/` davor, englisch ohne. Anker (`#…`) entstehen aus der Überschrift der jeweiligen
+  Sprache. Nach dem Umbenennen einer Überschrift die Links darauf in derselben Sprache prüfen.
+- Oberflächentexte stehen in `src/i18n.ts`, englische Platzhalter-Texte in `src/config/placeholders.ts` (`EN`),
+  Anwendungstexte in beiden Sprachen in `src/config/apps.ts`, Seitenleiste in `astro.config.mjs` (`label`
+  englisch, `translations.de` deutsch).
+
 ## KI-Version der Anleitung
 
 `scripts/build-llms.mjs` erzeugt bei jedem `npm run build` die Dateien `public/llms-full.txt` (die ganze Anleitung in
-einer Datei) und `public/llms.txt` (Inhaltsverzeichnis). Reihenfolge und Seiten kommen aus der Seitenleiste in
+einer Datei) und `public/llms.txt` (Inhaltsverzeichnis), englisch im Wurzelordner und deutsch unter `public/de/`. Reihenfolge und Seiten kommen aus der Seitenleiste in
 `astro.config.mjs`. Die Dateien werden nicht committet und müssen nicht gepflegt werden. Neue Seiten, die in der
 Seitenleiste stehen, sind automatisch enthalten. Gleiches gilt für neue Platzhalter in `src/config/placeholders.ts`
 und Anwendungen in `src/config/apps.ts`.

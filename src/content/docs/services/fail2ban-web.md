@@ -1,79 +1,79 @@
 ---
-title: Fail2ban für LNbits
-description: Falsche Anmeldungen am LNbits-Login und am Admin-Bereich mitzählen und die absendenden IP-Adressen sperren.
+title: Fail2ban for LNbits
+description: Count failed logins at the LNbits login and the admin area and block the sending IP addresses.
 ---
 
-## Was es macht
+## What it does
 
-Fail2ban liest das Zugriffslog von Caddy (`/var/log/caddy/access.log`). Wenn eine IP-Adresse zu oft
-fehlschlägt, sperrt Fail2ban sie für eine Zeit in der Firewall (Ports 80 und 443). Der SSH-Zugang ist davon
-nicht betroffen. Es gibt zwei Regeln (Jails):
+Fail2ban reads Caddy's access log (`/var/log/caddy/access.log`). If an IP address fails too often, Fail2ban
+blocks it in the firewall for a while (ports 80 and 443). SSH access is not affected. There are two rules
+(jails):
 
-| Jail | Zählt als Fehlversuch | Grenze | Sperre |
+| Jail | Counts as a failed attempt | Limit | Ban |
 |---|---|---|---|
-| `lnbits-auth` | `POST` und `PUT` auf `/api/v1/auth...` (Login, Registrierung, Nostr, Reset) mit Status 400, 401, 403 oder 429 | 10 in 10 Minuten | 1 Stunde, bei Wiederholung doppelt (höchstens 1 Woche) |
-| `lnbits-admin` | **falsches** Caddy-Passwort auf `/admin`, `/users`, `/audit`, `/node/api` | 5 in 10 Minuten | 1 Stunde, bei Wiederholung doppelt (höchstens 1 Woche) |
+| `lnbits-auth` | `POST` and `PUT` on `/api/v1/auth...` (login, registration, Nostr, reset) with status 400, 401, 403 or 429 | 10 in 10 minutes | 1 hour, doubled on repetition (at most 1 week) |
+| `lnbits-admin` | **wrong** Caddy password on `/admin`, `/users`, `/audit`, `/node/api` | 5 in 10 minutes | 1 hour, doubled on repetition (at most 1 week) |
 
-LNbits sperrt von sich aus nur pro Konto, nicht pro IP, und das Caddy-Passwort hat keine eigene Sperre. Beides
-schließt Fail2ban. Es bremst nur das Raten von Passwörtern. Lücken in Erweiterungen oder Angriffe mit gültigem
-Token verhindert es nicht.
+LNbits itself only locks per account, not per IP, and the Caddy password has no lockout of its own. Fail2ban
+closes both gaps. It only slows down password guessing. It does not prevent holes in extensions or attacks with
+a valid token.
 
-### Die eigene Sperre von LNbits (ab Version 1.7.0)
+### LNbits' own lockout (since version 1.7.0)
 
-LNbits schützt die Anmeldung mit Benutzername und Passwort selbst:
+LNbits protects the login with user name and password itself:
 
-- Nach **5 Fehlversuchen für ein Konto** ist dieses Konto gesperrt, zuerst 1 Minute. Jeder weitere
-  Fehlversuch verdoppelt die Sperre: 2, 4, 8 Minuten, höchstens 15. LNbits antwortet dann mit Status `429`.
-- Ein erfolgreicher Login setzt den Zähler zurück. Ohne neuen Fehlversuch verfällt er nach 15 Minuten. Ein
-  Neustart von LNbits löscht ihn ebenfalls.
-- Versuche mit **unbekannten Benutzernamen** verteilt LNbits auf 256 gemeinsame Zähler, je nach Name. Diese
-  Zähler gelten für alle, nicht für eine IP. Wer viele erfundene Namen probiert, bekommt nach und nach `429`.
-  Auch wer sich beim eigenen Benutzernamen vertippt, kann zufällig auf einen dieser gesperrten Zähler treffen.
+- After **5 failed attempts for one account**, that account is locked, first for 1 minute. Every further failed
+  attempt doubles the lock: 2, 4, 8 minutes, at most 15. LNbits then answers with status `429`.
+- A successful login resets the counter. Without a new failed attempt it expires after 15 minutes. A restart of
+  LNbits also clears it.
+- LNbits spreads attempts with **unknown user names** across 256 shared counters, depending on the name. These
+  counters apply to everyone, not to one IP. Whoever tries many made-up names gradually gets `429`. Even someone
+  mistyping their own user name can happen to hit one of these locked counters.
 
-Damit ist das Erraten des Passworts für **ein** Konto praktisch ausgeschlossen. Zwei Lücken bleiben, und die
-schließt `lnbits-auth`:
+This makes guessing the password for **one** account practically impossible. Two gaps remain, and
+`lnbits-auth` closes them:
 
-- **Fremde können ein Konto aussperren.** Wer 5-mal ein falsches Passwort für dein Konto schickt, sperrt dich
-  aus, egal von welcher IP.
-- **Viele Konten mit demselben Passwort durchprobieren.** Pro Konto bleibt der Angreifer unter der Grenze.
+- **Strangers can lock an account.** Whoever sends a wrong password for your account 5 times locks you out, no
+  matter from which IP.
+- **Trying many accounts with the same password.** Per account, the attacker stays below the limit.
 
-LNbits selbst sperrt **keine IP**. Das macht nur Fail2ban. Ein `429` von LNbits zählt dabei als Fehlversuch.
+LNbits itself blocks **no IP**. Only Fail2ban does that. A `429` from LNbits counts as a failed attempt.
 
-:::note[Im Alltag]
-Wer sich 10-mal bei LNbits vertippt oder 5-mal das Caddy-Passwort falsch eingibt, wird für eine Stunde
-ausgesperrt. Mehrere Personen hinter **einer** öffentlichen IP (Event-WLAN, Mobilfunk) teilen sich die Zähler.
-Für Events siehe [Login-Sperre vorübergehend ausschalten](#bei-einem-event-login-sperre-vorübergehend-ausschalten).
+:::note[In everyday use]
+Whoever mistypes 10 times at LNbits or enters the Caddy password wrong 5 times is locked out for one hour.
+Several people behind **one** public IP (event Wi-Fi, mobile network) share the counters. For events see
+[Temporarily turn off the login lock](#at-an-event-temporarily-turn-off-the-login-lock).
 :::
 
-### So wird gezählt
+### How it is counted
 
-- **Pro IP-Adresse, nicht pro Konto.** Fail2ban kennt keine Konten. Es zählt alle Fehlversuche einer IP
-  zusammen, egal bei welchem Konto.
-- **Gelungene Anmeldungen setzen nichts zurück.** Sie passen nicht zum Filter und werden übergangen. Drei
-  Fehlversuche, dann ein paar erfolgreiche Logins, dann wieder ein Fehlversuch: Das sind vier.
-- **Jeder Fehlversuch zählt 10 Minuten lang** (`findtime`) und fällt danach aus der Zählung. Gesperrt wird,
-  sobald innerhalb der letzten 10 Minuten die Grenze erreicht ist.
+- **Per IP address, not per account.** Fail2ban knows no accounts. It counts all failed attempts of an IP
+  together, no matter for which account.
+- **Successful logins reset nothing.** They do not match the filter and are skipped. Three failed attempts, then
+  a few successful logins, then another failed attempt: that makes four.
+- **Every failed attempt counts for 10 minutes** (`findtime`) and then drops out of the count. A ban happens as
+  soon as the limit is reached within the last 10 minutes.
 
-## 1. Log prüfen
+## 1. Check the log
 
-Das Log muss JSON-Zeilen enthalten. Jede Zeile ist sehr lang, deshalb zeigt dieser Befehl nur die vier wichtigen
-Angaben der letzten drei Zugriffe. Ist das Log leer, rufe einmal `https://__DOMAIN__/` im Browser auf und
-wiederhole den Befehl:
+The log must contain JSON lines. Each line is very long, so this command shows only the four important details
+of the last three requests. If the log is empty, open `https://__DOMAIN__/` once in the browser and repeat the
+command:
 
 ```bash
 sudo tail -n 3 /var/log/caddy/access.log | sed -E 's/.*"remote_ip":"([^"]*)".*"method":"([^"]*)".*"uri":"([^"]*)".*"status":([0-9]+).*/\1 \2 \3 \4/'
 ```
 
-Jede Zeile der Ausgabe besteht aus IP-Adresse, Methode, Adresse und Statuscode, zum Beispiel:
+Each line of the output consists of IP address, method, address and status code, for example:
 
 ```text
 203.0.113.7 GET /static/js/two-factor.js?v=1794754325 200
 ```
 
-Siehst du stattdessen die lange, unveränderte JSON-Zeile, passt das Format nicht. Dann mache nicht weiter. Die
-Filter gehen vom Standard-JSON-Format von Caddy aus.
+If you see the long, unchanged JSON line instead, the format does not match. Then do not continue. The filters
+assume Caddy's standard JSON format.
 
-## 2. Filter für den Login
+## 2. Filter for the login
 
 ```bash
 sudo nano /etc/fail2ban/filter.d/lnbits-auth.conf
@@ -85,11 +85,11 @@ failregex = ^.*"remote_ip":"<HOST>".*"method":"(?:POST|PUT)".*"uri":"/api/v1/aut
 ignoreregex =
 ```
 
-Kopiere den Text **genau so**. `<HOST>` ist ein Schlüsselwort von Fail2ban und steht für die IP-Adresse.
-Fail2ban ersetzt es beim Lesen jeder Logzeile durch die echte IP, die dort steht, und zählt ihre
-Fehlversuche. Trage dort **keine** eigene IP ein.
+Copy the text **exactly like this**. `<HOST>` is a Fail2ban keyword and stands for the IP address. When reading
+each log line, Fail2ban replaces it with the real IP found there and counts its failed attempts. Do **not** enter
+an IP of your own there.
 
-## 3. Filter für das Caddy-Passwort
+## 3. Filter for the Caddy password
 
 ```bash
 sudo nano /etc/fail2ban/filter.d/lnbits-admin.conf
@@ -101,10 +101,10 @@ failregex = ^.*"remote_ip":"<HOST>".*"uri":"/(?:(?:admin|users|audit)(?:[/?][^"]
 ignoreregex =
 ```
 
-Dieser Filter zählt nur Anfragen **mit** gesendetem Passwort. Die erste Anfrage des Browsers ohne Passwort, auf
-die Caddy mit der Passwortabfrage antwortet, zählt nicht.
+This filter only counts requests **with** a password sent. The browser's first request without a password,
+which Caddy answers with the password prompt, does not count.
 
-## 4. Die beiden Jails
+## 4. The two jails
 
 ```bash
 sudo nano /etc/fail2ban/jail.d/lnbits.local
@@ -132,16 +132,15 @@ findtime = 10m
 bantime  = 1h
 ```
 
-:::caution[`backend = auto` ist wichtig]
-In `jail.local` (Kapitel [Fail2ban für SSH](/server/fail2ban-ssh/)) steht für alle Jails
-`backend = systemd`. Dann würde Fail2ban die Logdatei ignorieren, und die Jails sähen nichts. Die
-Wiederholungs-Sperren (`bantime.increment` und so weiter) und `ignoreip` übernehmen die Jails aus
-`jail.local`.
+:::caution[`backend = auto` matters]
+`jail.local` (chapter [Fail2ban for SSH](/server/fail2ban-ssh/)) sets `backend = systemd` for all jails. Then
+Fail2ban would ignore the log file, and the jails would see nothing. The repeat bans (`bantime.increment` and so
+on) and `ignoreip` are inherited by the jails from `jail.local`.
 :::
 
-## 5. Trocken testen, dann aktivieren
+## 5. Dry run, then activate
 
-Die Filter laufen gegen dein echtes Log. Dabei wird **nichts gesperrt**:
+The filters run against your real log. **Nothing is blocked** in the process:
 
 ```bash
 sudo fail2ban-regex /var/log/caddy/access.log /etc/fail2ban/filter.d/lnbits-auth.conf
@@ -151,29 +150,29 @@ sudo fail2ban-regex /var/log/caddy/access.log /etc/fail2ban/filter.d/lnbits-auth
 sudo fail2ban-regex /var/log/caddy/access.log /etc/fail2ban/filter.d/lnbits-admin.conf
 ```
 
-Achte auf die Zeile `Lines: ... matched`. `0 matched` ist **normal**, solange es noch keine fehlgeschlagenen
-Logins gibt. Ein Fehler wäre `ERROR` oder `Unable to compile regex`.
+Look at the line `Lines: ... matched`. `0 matched` is **normal** as long as there are no failed logins yet. An
+error would be `ERROR` or `Unable to compile regex`.
 
-So bestätigst du die Filter:
+This is how you confirm the filters:
 
-- **Admin-Filter:** Rufe `https://__DOMAIN__/admin` auf, gib ein **falsches** Caddy-Passwort ein und wiederhole
-  den Test. Es muss mindestens ein Treffer erscheinen.
-- **Login-Filter:** Sende einen absichtlich falschen Login und wiederhole den Test:
+- **Admin filter:** Open `https://__DOMAIN__/admin`, enter a **wrong** Caddy password and repeat the test. At
+  least one match must appear.
+- **Login filter:** Send a deliberately wrong login and repeat the test:
 
   ```bash
-  curl -s -o /dev/null -w '%{http_code}\n' -X POST https://__DOMAIN__/api/v1/auth -H 'Content-Type: application/json' -d '{"username":"test","password":"falsch"}'
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST https://__DOMAIN__/api/v1/auth -H 'Content-Type: application/json' -d '{"username":"test","password":"wrong"}'
   ```
 
-  Erwartet ist ein Status aus 400, 401, 403 oder 429. Danach muss `lnbits-auth` einen Treffer zeigen. Ein
-  einzelner Versuch führt zu keiner Sperre, denn die Grenze liegt bei 10.
+  A status of 400, 401, 403 or 429 is expected. Afterwards `lnbits-auth` must show a match. A single attempt
+  does not lead to a ban, because the limit is 10.
 
-Aktivieren:
+Activate:
 
 ```bash
 sudo fail2ban-client reload
 ```
 
-Danach prüfen:
+Then check:
 
 ```bash
 sudo fail2ban-client status
@@ -184,78 +183,78 @@ sudo fail2ban-client status lnbits-auth
 sudo fail2ban-client status lnbits-admin
 ```
 
-`lnbits-auth` und `lnbits-admin` müssen in der Liste stehen. Bei den Einzelabfragen muss unter `File list` das
-Log `/var/log/caddy/access.log` stehen. Fehlt es, fehlt `backend = auto`.
+`lnbits-auth` and `lnbits-admin` must be in the list. In the individual queries, `File list` must show the log
+`/var/log/caddy/access.log`. If it is missing, `backend = auto` is missing.
 
-## 6. Mit dem Handy testen (nicht im WLAN)
+## 6. Test with your phone (not on Wi-Fi)
 
-Nutze das Mobilfunknetz, damit nicht deine Heim-IP gesperrt wird:
+Use the mobile network so that your home IP does not get blocked:
 
-1. Rufe 6-mal `https://__DOMAIN__/admin` auf und gib jedes Mal ein falsches Caddy-Passwort ein. Danach lädt
-   die Seite nicht mehr.
-2. Prüfe auf dem Server, dass die Handy-IP gesperrt ist: `sudo fail2ban-client status lnbits-admin`.
-3. Entsperre sie wieder (siehe unten).
+1. Open `https://__DOMAIN__/admin` 6 times and enter a wrong Caddy password each time. After that the page no
+   longer loads.
+2. Check on the server that the phone's IP is blocked: `sudo fail2ban-client status lnbits-admin`.
+3. Unblock it again (see below).
 
-## Entsperren und überwachen
+## Unban and monitor
 
-Sperrt Fail2ban dich auf dem Web, geht **SSH weiter**, denn die Regeln betreffen nur die Ports 80 und 443:
+If Fail2ban blocks you on the web, **SSH keeps working**, because the rules only affect ports 80 and 443:
 
 ```bash
 sudo fail2ban-client unban 1.2.3.4
 ```
 
-Weitere Befehle:
+More commands:
 
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
-| Eine IP aus einem Jail entsperren | `sudo fail2ban-client set lnbits-admin unbanip 1.2.3.4` |
-| Alle Sperren aufheben | `sudo fail2ban-client unban --all` |
-| Live mitlesen | `sudo tail -f /var/log/fail2ban.log` (Zeilen `Found`, `Ban`, `Unban`) |
-| Eine IP vorübergehend ausnehmen (bis zum Neustart von Fail2ban) | `sudo fail2ban-client set lnbits-auth addignoreip 203.0.113.7` |
-| Login-Sperre vorübergehend abschalten (zum Beispiel für ein Event) | `sudo fail2ban-client stop lnbits-auth` |
-| Login-Sperre wieder einschalten | `sudo fail2ban-client reload` (oder Neustart von Fail2ban oder Server) |
+| Unban an IP from one jail | `sudo fail2ban-client set lnbits-admin unbanip 1.2.3.4` |
+| Lift all bans | `sudo fail2ban-client unban --all` |
+| Follow live | `sudo tail -f /var/log/fail2ban.log` (lines `Found`, `Ban`, `Unban`) |
+| Exempt an IP temporarily (until Fail2ban restarts) | `sudo fail2ban-client set lnbits-auth addignoreip 203.0.113.7` |
+| Turn off the login lock temporarily (for example for an event) | `sudo fail2ban-client stop lnbits-auth` |
+| Turn the login lock back on | `sudo fail2ban-client reload` (or restart Fail2ban or the server) |
 
-Eine IP dauerhaft auszunehmen geht in `/etc/fail2ban/jail.d/lnbits.local` bei `ignoreip =` (durch Leerzeichen
-getrennt), danach `sudo fail2ban-client reload`.
+To exempt an IP permanently, add it in `/etc/fail2ban/jail.d/lnbits.local` under `ignoreip =` (separated by
+spaces), then `sudo fail2ban-client reload`.
 
-## Bei einem Event: Login-Sperre vorübergehend ausschalten
+## At an event: temporarily turn off the login lock
 
-Melden sich viele Leute über dasselbe WLAN an, reichen ein paar Tippfehler, und alle sind gesperrt. Für die
-Dauer des Events kannst du den Jail `lnbits-auth` anhalten:
+If many people log in over the same Wi-Fi, a few typos are enough and everyone is blocked. For the duration of
+the event you can stop the jail `lnbits-auth`:
 
 ```bash
 sudo fail2ban-client stop lnbits-auth
 ```
 
-- Der Jail zählt nicht mehr, und seine bestehenden Sperren fallen weg.
-- `lnbits-admin` (Caddy-Passwort) und `sshd` laufen weiter.
-- Die [eigene Sperre von LNbits](#die-eigene-sperre-von-lnbits-ab-version-170) pro Konto bleibt bestehen. Das
-  Passwort eines Kontos lässt sich also auch ohne `lnbits-auth` nicht erraten. Wer sich 5-mal vertippt, wartet
-  nur kurz, und die anderen im WLAN sind nicht betroffen.
+- The jail no longer counts, and its existing bans are dropped.
+- `lnbits-admin` (Caddy password) and `sshd` keep running.
+- [LNbits' own lockout](#lnbits-own-lockout-since-version-170) per account stays in place. So the password of an
+  account cannot be guessed even without `lnbits-auth`. Whoever mistypes 5 times only waits briefly, and the
+  others on the Wi-Fi are not affected.
 
-Wieder einschalten, sobald das Event vorbei ist:
+Turn it back on as soon as the event is over:
 
 ```bash
 sudo fail2ban-client reload
 sudo fail2ban-client status
 ```
 
-`lnbits-auth` muss wieder in der Liste stehen. Vergisst du das, schaltet ein Neustart des Servers oder von
-Fail2ban den Jail ebenfalls wieder ein.
+`lnbits-auth` must be back in the list. If you forget, a restart of the server or of Fail2ban turns the jail back
+on as well.
 
-Kennst du die öffentliche IP des Event-WLANs, ist das die feinere Lösung: Nimm nur diese IP aus, alle anderen
-werden weiter gezählt (gilt ebenfalls bis zum nächsten Neustart von Fail2ban):
+If you know the public IP of the event Wi-Fi, this is the finer solution: exempt only this IP, all others keep
+being counted (also applies until the next restart of Fail2ban):
 
 ```bash
-sudo fail2ban-client set lnbits-auth addignoreip <IP des Event-WLANs>
+sudo fail2ban-client set lnbits-auth addignoreip <IP of the event Wi-Fi>
 ```
 
-Die IP findest du im Log, wenn sich jemand aus dem WLAN anmeldet (Befehl aus Schritt 1), oder auf einem Gerät im
-WLAN unter einer Seite wie `https://ifconfig.me`.
+You find the IP in the log when someone on the Wi-Fi logs in (command from step 1), or on a device on the Wi-Fi
+with a page like `https://ifconfig.me`.
 
-## Auffälligkeiten
+## Anomalies
 
-Auffällig ist, wenn `lnbits-admin` auslöst. Dann probiert jemand dein Caddy-Passwort. Sieh dann auch in
-LNbits nach, ob zur selben Zeit etwas geändert wurde.
+It is a warning sign when `lnbits-admin` triggers. Then someone is trying your Caddy password. Also check in
+LNbits whether anything was changed at the same time.
 
-Weiter mit den [Port-Regeln pro Benutzer](/services/port-rules/).
+Continue with the [port rules per user](/services/port-rules/).

@@ -1,36 +1,35 @@
 ---
-title: Updates durchführen
-description: Versionen prüfen und die Bausteine aktualisieren, die nicht automatisch aktualisiert werden. Mit Sicherung, Rückweg und Test nach jedem Schritt.
+title: Running updates
+description: Check versions and update the components that do not update themselves. With a backup, a way back and a test after every step.
 ---
 
-Ubuntu aktualisiert sich selbst (siehe [Automatische Updates](/server/auto-updates/)). **phoenixd, Alby Hub,
-LNbits und der Relay nicht.** Sie hast du von Hand installiert, also aktualisierst du sie auch von Hand. Dieses
-Kapitel zeigt für jeden Baustein, wie du die installierte Version prüfst, die neueste findest und aktualisierst.
+Ubuntu updates itself (see [Automatic updates](/server/auto-updates/)). **phoenixd, Alby Hub, LNbits and the
+relay do not.** You installed them by hand, so you also update them by hand. This chapter shows for each
+component how to check the installed version, find the newest one and update.
 
-:::caution[Grundregeln für jedes Update]
-1. **Release-Hinweise lesen**, bevor du aktualisierst. Besonders bei neuen Hauptversionen.
-2. **Ein Baustein nach dem anderen.** Teste nach jedem Update eine kleine Zahlung, bevor du den nächsten
-   angehst.
-3. **Vorher sichern** (Datenverzeichnis kopieren) und den alten Stand aufheben, damit du zurückgehen kannst.
-4. **Nicht mitten in einer Zahlung** aktualisieren und nicht, wenn gerade ein Kanal Aktivität hat.
+:::caution[Ground rules for every update]
+1. **Read the release notes** before you update. Especially for new major versions.
+2. **One component after the other.** After each update, test a small payment before you move on to the next.
+3. **Back up first** (copy the data directory) and keep the old state so you can go back.
+4. **Do not update in the middle of a payment** and not while a channel has activity.
 :::
 
-## Übersicht
+## Overview
 
-| Baustein | Installierte Version | Neueste Version | Updatet sich selbst |
+| Component | Installed version | Newest version | Updates itself |
 |---|---|---|---|
-| Ubuntu und Pakete | `apt list --upgradable` | `sudo apt update` | ja (Sicherheitsupdates) |
-| Caddy | `caddy version` | `apt policy caddy`, [Release-Seite](https://github.com/caddyserver/caddy/releases) | nein, über `apt` |
-| Fail2ban | `fail2ban-client --version` | `apt policy fail2ban` | nein, über `apt` |
-| phoenixd | siehe unten | [Release-Seite](https://github.com/ACINQ/phoenixd/releases) | nein |
-| Alby Hub | siehe unten | [Release-Seite](https://github.com/getAlby/hub/releases) | nein |
-| Relay (strfry) | siehe unten | [Tags-Seite](https://github.com/hoytech/strfry/tags) | nein |
-| LNbits | siehe unten | [Release-Seite](https://github.com/lnbits/lnbits/releases) | nein |
+| Ubuntu and packages | `apt list --upgradable` | `sudo apt update` | yes (security updates) |
+| Caddy | `caddy version` | `apt policy caddy`, [release page](https://github.com/caddyserver/caddy/releases) | no, via `apt` |
+| Fail2ban | `fail2ban-client --version` | `apt policy fail2ban` | no, via `apt` |
+| phoenixd | see below | [release page](https://github.com/ACINQ/phoenixd/releases) | no |
+| Alby Hub | see below | [release page](https://github.com/getAlby/hub/releases) | no |
+| Relay (strfry) | see below | [tags page](https://github.com/hoytech/strfry/tags) | no |
+| LNbits | see below | [release page](https://github.com/lnbits/lnbits/releases) | no |
 
-## Neueste Version nachsehen
+## Look up the newest version
 
-Prüfe **vor jedem Update**, ob es überhaupt eine neuere Version gibt. Dann sparst du dir den Aufwand. Dieser
-Block fragt alle Bausteine auf einmal ab. Kopiere ihn und füge ihn auf dem Server ein:
+Check **before every update** whether there is a newer version at all. That saves you the effort. This block
+queries all components at once. Copy it and paste it on the server:
 
 ```bash
 echo "== phoenixd =="
@@ -45,13 +44,13 @@ echo "== Caddy =="
 apt-cache policy caddy | grep -E "Installed|Candidate"
 ```
 
-Unter jeder Überschrift steht die neueste Version. Bei phoenixd, Alby Hub und LNbits ist es die Zeile
-`"tag_name"`, bei strfry die oberste Zeile (`refs/tags/1.1.3` heißt Version 1.1.3, Tags mit `beta` sind
-Vorabversionen). Bei Caddy vergleichst du `Installed` mit `Candidate`. strfry veröffentlicht keine Releases,
-nur Tags. Darum fragt der Befehl dort die Tags ab.
+Under each heading is the newest version. For phoenixd, Alby Hub and LNbits it is the `"tag_name"` line, for
+strfry the top line (`refs/tags/1.1.3` means version 1.1.3, tags with `beta` are pre-releases). For Caddy you
+compare `Installed` with `Candidate`. strfry does not publish releases, only tags. That is why the command
+queries the tags there.
 
-Die installierte Version zeigt der Befehl beim jeweiligen Baustein weiter unten. Die neueste Version siehst du
-auch im Browser:
+The installed version is shown by the command for each component further below. You can also see the newest
+version in the browser:
 
 - phoenixd: [github.com/ACINQ/phoenixd/releases](https://github.com/ACINQ/phoenixd/releases)
 - Alby Hub: [github.com/getAlby/hub/releases](https://github.com/getAlby/hub/releases)
@@ -59,38 +58,38 @@ auch im Browser:
 - Relay (strfry): [github.com/hoytech/strfry/tags](https://github.com/hoytech/strfry/tags)
 - Caddy: [github.com/caddyserver/caddy/releases](https://github.com/caddyserver/caddy/releases)
 
-Bei Caddy ist `Candidate` maßgeblich, denn das ist die Version, die `apt` wirklich installiert. Auf der Release-Seite
-erscheint eine neue Version oft ein paar Tage früher als im Paketarchiv.
+For Caddy, `Candidate` is what counts, because that is the version `apt` really installs. A new version often
+appears on the release page a few days earlier than in the package archive.
 
-## Ubuntu und die Pakete
+## Ubuntu and the packages
 
-Die Sicherheitsupdates und der Neustart laufen **automatisch**, siehe
-[Automatische Updates](/server/auto-updates/). Von Hand brauchst du das nur, um **schnell** zu reagieren, zum
-Beispiel bei einem dringenden Sicherheitsupdate. Ein Befehl macht alles:
+Security updates and the reboot run **automatically**, see [Automatic updates](/server/auto-updates/). You only
+need to do it by hand to react **quickly**, for example to an urgent security update. One command does
+everything:
 
 ```bash
 sudo apt update && apt list --upgradable && sudo apt upgrade
 ```
 
-Ist danach ein Neustart nötig (`*** System restart required ***` bei der Anmeldung), startest du den Server zu
-einem passenden Zeitpunkt neu:
+If a reboot is needed afterwards (`*** System restart required ***` at login), reboot the server at a suitable
+time:
 
 ```bash
 sudo reboot
 ```
 
-Nach dem Neustart gilt wie immer: Alle Dienste müssen von allein laufen, siehe [Neustart-Test](/operations/reboot-test/).
+After the reboot the usual rule applies: all services must run on their own, see
+[Reboot test](/operations/reboot-test/).
 
-**Arbeitet die Automatik?** Zeige an, wann zuletzt Pakete aktualisiert wurden und wann der Server zuletzt
-neu gestartet ist:
+**Is the automation working?** Show when packages were last updated and when the server was last rebooted:
 
 ```bash
 grep -E "^Start-Date" /var/log/apt/history.log | tail -n 3; last -x reboot | head -n 3
 ```
 
-Die erste Ausgabe zeigt die letzten Update-Läufe, die zweite die letzten Neustarts. Beides sollte zu den Zeiten
-aus [Automatische Updates](/server/auto-updates/) passen. Liegt der letzte Update-Lauf Wochen zurück, arbeitet
-die Automatik nicht richtig.
+The first output shows the last update runs, the second the last reboots. Both should match the times from
+[Automatic updates](/server/auto-updates/). If the last update run was weeks ago, the automation is not working
+properly.
 
 ## Caddy
 
@@ -98,45 +97,45 @@ die Automatik nicht richtig.
 caddy version
 ```
 
-Prüfe, ob es eine neuere Version gibt. Die Zeile „Candidate" zeigt die verfügbare Version:
+Check whether there is a newer version. The "Candidate" line shows the available version:
 
 ```bash
 sudo apt update && apt policy caddy
 ```
 
-Ist „Installed" gleich „Candidate", bist du aktuell. Sonst:
+If "Installed" equals "Candidate", you are up to date. Otherwise:
 
 ```bash
 sudo apt install --only-upgrade caddy
 ```
 
-Danach prüfst du die Seite im Browser und `sudo systemctl status caddy --no-pager`. Das Caddyfile bleibt
-erhalten.
+Then check the site in the browser and `sudo systemctl status caddy --no-pager`. The Caddyfile is kept.
 
 ## phoenixd
 
-phoenixd hält den Seed und den Kanal. Aktualisiere es mit besonderer Sorgfalt.
+phoenixd holds the seed and the channel. Update it with particular care.
 
-**Version prüfen:**
+**Check the version:**
 
 ```bash
 sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli getinfo
 ```
 
-Die neueste Version steht auf der [Release-Seite](https://github.com/ACINQ/phoenixd/releases). Die Ausgabe enthält die Version (`version`, die Zahl vor dem Strich ist die Release-Version) und wichtige Daten
-zu deinem Kanal:
+The newest version is on the [release page](https://github.com/ACINQ/phoenixd/releases). The output contains
+the version (`version`, the number before the dash is the release version) and important data about your
+channel:
 
 ```json
 {
-    "nodeId": "03aa…(Node-ID)",
+    "nodeId": "03aa…(node ID)",
     "channels": [
         {
             "state": "Normal",
-            "channelId": "f80b…(Kanal-ID)",
+            "channelId": "f80b…(channel ID)",
             "balanceSat": 10000,
             "inboundLiquiditySat": 2000000,
             "capacitySat": 2010000,
-            "fundingTxId": "a6c7…(Transaktions-ID)"
+            "fundingTxId": "a6c7…(transaction ID)"
         }
     ],
     "chain": "mainnet",
@@ -145,16 +144,16 @@ zu deinem Kanal:
 }
 ```
 
-Die Werte hier sind Beispiele.
+The values here are examples.
 
-- `version`: die installierte phoenixd-Version. Vergleiche die Zahl vor dem Strich mit der Release-Seite.
-- `state`: `Normal` heißt, der Kanal ist offen und funktioniert.
-- `balanceSat`: dein Guthaben im Kanal, also das, was du ausgeben kannst.
-- `inboundLiquiditySat`: wie viel du noch empfangen kannst.
-- `capacitySat`: die Gesamtgröße des Kanals.
-- `blockHeight`: der Stand der Bitcoin-Blockchain, den phoenixd kennt.
+- `version`: the installed phoenixd version. Compare the number before the dash with the release page.
+- `state`: `Normal` means the channel is open and working.
+- `balanceSat`: your balance in the channel, i.e. what you can spend.
+- `inboundLiquiditySat`: how much you can still receive.
+- `capacitySat`: the total size of the channel.
+- `blockHeight`: the state of the Bitcoin blockchain that phoenixd knows.
 
-**Aktualisieren:**
+**Update:**
 
 ```bash
 sudo systemctl stop phoenixd
@@ -164,7 +163,7 @@ sudo systemctl stop phoenixd
 sudo -u uphoenixd -H bash -c 'cd ~ && exec bash'
 ```
 
-In der Shell von `uphoenixd`. Trage die neue Version unter **Meine Werte** ein:
+In the shell of `uphoenixd`. Enter the new version under **My values**:
 
 ```bash
 cd ~
@@ -174,8 +173,8 @@ wget https://github.com/ACINQ/phoenixd/releases/download/v$VERSION/SHA256SUMS.as
 sha256sum -c --ignore-missing SHA256SUMS.asc
 ```
 
-Es muss `OK` erscheinen. Dann tauschst du die Programmdateien aus. Der Ordner mit Seed und Daten
-(`~/.phoenix`) bleibt **unberührt**. Den alten Stand hebst du auf:
+`OK` must appear. Then you swap the program files. The folder with seed and data (`~/.phoenix`) stays
+**untouched**. You keep the old state:
 
 ```bash
 mv phoenixd phoenixd-alt
@@ -189,29 +188,30 @@ exit
 sudo systemctl start phoenixd
 ```
 
-**Prüfen:**
+**Check:**
 
 ```bash
 sudo systemctl status phoenixd --no-pager
 sudo -u uphoenixd -H /home/uphoenixd/phoenixd/phoenix-cli getinfo
 ```
 
-Dann sendest du eine kleine Zahlung. Läuft alles, löschst du `phoenixd-alt` nach einigen Tagen.
+Then send a small payment. If everything works, delete `phoenixd-alt` after a few days.
 
-**Zurück zum alten Stand:** `sudo systemctl stop phoenixd`, dann als `uphoenixd` `rm -r phoenixd` und
-`mv phoenixd-alt phoenixd`, danach `sudo systemctl start phoenixd`.
+**Back to the old state:** `sudo systemctl stop phoenixd`, then as `uphoenixd` `rm -r phoenixd` and
+`mv phoenixd-alt phoenixd`, then `sudo systemctl start phoenixd`.
 
 ## Alby Hub
 
-**Version prüfen:**
+**Check the version:**
 
 ```bash
 curl -s http://127.0.0.1:8029/api/info | grep -o '"version":"[^"]*"'
 ```
 
-Die neueste Version steht auf der [Release-Seite](https://github.com/getAlby/hub/releases) Aktualisiere nur, wenn sie höher ist.
+The newest version is on the [release page](https://github.com/getAlby/hub/releases). Only update if it is
+higher.
 
-**Aktualisieren.** Erst Alby Hub stoppen und die Daten sichern:
+**Update.** First stop Alby Hub and back up the data:
 
 ```bash
 sudo systemctl stop albyhub
@@ -221,8 +221,8 @@ sudo systemctl stop albyhub
 sudo -u ualbyhub cp -a /home/ualbyhub/data /home/ualbyhub/data-backup
 ```
 
-Die Sicherung enthält Geheimnisse. Sie bleibt auf dem Server im Home-Verzeichnis (`700`) und gehört
-nicht in ein ungeschütztes Backup. Dann lädst du die neue Version:
+The backup contains secrets. It stays on the server in the home directory (`700`) and does not belong in an
+unprotected backup. Then download the new version:
 
 ```bash
 sudo -u ualbyhub -H bash -c 'cd ~ && exec bash'
@@ -239,48 +239,48 @@ ls albyhub
 exit
 ```
 
-`ls albyhub` muss `bin` und `lib` zeigen. Deine Daten (`~/data`) und `albyhub.env` bleiben unverändert.
+`ls albyhub` must show `bin` and `lib`. Your data (`~/data`) and `albyhub.env` stay unchanged.
 
 ```bash
 sudo systemctl start albyhub
 ```
 
-**Prüfen:**
+**Check:**
 
 ```bash
 sudo systemctl status albyhub --no-pager
 ```
 
-Dort muss `active (running)` stehen. Fehler im Log zeigst du so an:
+It must say `active (running)`. You show errors in the log like this:
 
 ```bash
 sudo journalctl -u albyhub --since "10 min ago" --no-pager | grep -iE "error|fatal|panic"
 ```
 
-Es sollte **nichts** ausgegeben werden. Öffne danach Alby Hub über den Tunnel. Ohne Passwortabfrage (Auto-Unlock) und mit sichtbarem Saldo ist es in
-Ordnung. Sende eine kleine Zahlung aus LNbits. Neue Versionen von Alby Hub können die Datenbank umstellen.
-Deshalb ist die Sicherung vorher wichtig.
+There should be **no** output. Then open Alby Hub through the tunnel. Without a password prompt (auto-unlock)
+and with a visible balance it is fine. Send a small payment from LNbits. New versions of Alby Hub can migrate the
+database. That is why the backup beforehand matters.
 
-**Zurück zum alten Stand:** `sudo systemctl stop albyhub`, dann `albyhub` löschen, `albyhub-alt` zurück in
-`albyhub` umbenennen und die Sicherung zurückspielen, falls die Datenbank sich verändert hat.
+**Back to the old state:** `sudo systemctl stop albyhub`, then delete `albyhub`, rename `albyhub-alt` back to
+`albyhub` and restore the backup if the database has changed.
 
 ## Relay (strfry)
 
-**Version prüfen:**
+**Check the version:**
 
 ```bash
 sudo -u urelay git -C /home/urelay/strfry describe --tags
 ```
 
-Prüfe vorher auf der [Tags-Seite von strfry](https://github.com/hoytech/strfry/tags), ob es eine neuere Version
-gibt. Das Update lohnt sich nur, wenn dort eine höhere Nummer steht als die installierte.
+First check on the [strfry tags page](https://github.com/hoytech/strfry/tags) whether there is a newer version.
+The update is only worth it if a higher number than the installed one is listed there.
 
-:::note[Das dauert]
-Das Übersetzen von strfry (`make`) braucht **einige Minuten**, auf einem kleinen Server auch länger. Warte, bis
-die Eingabeaufforderung zurückkommt, und brich nicht ab.
+:::note[This takes a while]
+Compiling strfry (`make`) takes **several minutes**, on a small server even longer. Wait until the prompt comes
+back and do not abort.
 :::
 
-**Aktualisieren.** Der Relay speichert nichts Wichtiges. Verbindungen laufen kurz weg:
+**Update.** The relay stores nothing important. Connections drop briefly:
 
 ```bash
 sudo -u urelay -H bash -c 'cd ~/strfry && exec bash'
@@ -295,35 +295,35 @@ ls -la strfry
 exit
 ```
 
-`make -j1` braucht den Swap aus dem Kapitel [Swap und Tastaturlayout](/server/swap-keyboard/). Dann startest du
-den Relay neu:
+`make -j1` needs the swap from the chapter [Swap and keyboard layout](/server/swap-keyboard/). Then restart the
+relay:
 
 ```bash
 sudo systemctl restart relay
 ```
 
-**Prüfen:**
+**Check:**
 
 ```bash
 sudo ss -tlnp | grep 7777
 sudo ss -tnp | grep 7777
 ```
 
-Es müssen `127.0.0.1:7777` und eine `ESTAB`-Verbindung zu `albyhub` erscheinen. Starte Alby Hub und LNbits
-notfalls neu, damit sie sich wieder verbinden.
+`127.0.0.1:7777` and an `ESTAB` connection to `albyhub` must appear. If necessary, restart Alby Hub and LNbits so
+that they reconnect.
 
 ## LNbits
 
-**Version prüfen:**
+**Check the version:**
 
 ```bash
 sudo -u ulnbits git -C /home/ulnbits/lnbits describe --tags
 ```
 
-Die Version zeigt auch die Admin-Oberfläche von LNbits. Die neueste Version steht auf der
-[Release-Seite](https://github.com/lnbits/lnbits/releases).
+The LNbits admin interface also shows the version. The newest version is on the
+[release page](https://github.com/lnbits/lnbits/releases).
 
-**Aktualisieren.** Erst die Daten sichern:
+**Update.** First back up the data:
 
 ```bash
 sudo systemctl stop lnbits
@@ -333,13 +333,13 @@ sudo systemctl stop lnbits
 sudo -u ulnbits cp -a /home/ulnbits/lnbits/data /home/ulnbits/lnbits/data-backup
 ```
 
-Die Sicherung enthält Geheimnisse und bleibt auf dem Server. Dann:
+The backup contains secrets and stays on the server. Then:
 
 ```bash
 sudo -u ulnbits -H bash -c 'cd ~/lnbits && exec bash'
 ```
 
-Das holt die neueste fertige Version (ohne Vorabversionen):
+This fetches the newest finished version (without pre-releases):
 
 ```bash
 git fetch --tags
@@ -348,63 +348,68 @@ git checkout $(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' |
 exit
 ```
 
-Willst du eine **bestimmte** Version, ersetze die `git checkout`-Zeile durch `git checkout v1.7.1` (deine
-Versionsnummer mit `v` davor).
+If you want a **specific** version, replace the `git checkout` line with `git checkout v1.7.1` (your version
+number with a `v` in front).
 
 ```bash
 sudo systemctl start lnbits
 ```
 
-**Prüfen:**
+**Check:**
 
 ```bash
 sudo journalctl -u lnbits -n 50 --no-pager
 sudo journalctl -u lnbits -n 50 --no-pager | grep -i nwc
 ```
 
-Die zweite Zeile zeigt, ob die Finanzierungsquelle (NWC) läuft. Zum Beobachten gibt es zwei weitere Befehle.
-Laufend mitlesen, beginnend mit den Ereignissen der letzten zwei Stunden (beenden mit **Strg+C**):
+The second line shows whether the funding source (NWC) is running. There are two more commands for watching.
+Follow along live, starting with the events of the last two hours (stop with **Ctrl+C**):
 
 ```bash
 sudo journalctl -u lnbits -f --since "2 hour ago"
 ```
 
-Einen bestimmten Zeitraum ansehen (das Datum ist ein Beispiel, setze deinen Zeitraum ein):
+Look at a specific time range (the date is an example, insert your range):
 
 ```bash
 sudo journalctl -u lnbits --since "2026-11-14 05:00:00" --until "2026-11-14 08:00:00"
 ```
 
-Öffne LNbits und sende 100 Sats. Prüfe außerdem, ob deine **Erweiterungen** noch funktionieren, denn sie
-müssen zur Version passen.
+Open LNbits and send 100 sats. Also check whether your **extensions** still work, because they have to match the
+version.
 
-### Erweiterungen nach einem Update
+### Extensions after an update
 
-LNbits aktualisiert installierte Erweiterungen von selbst, beim Start und standardmäßig alle 24 Stunden. Lädt LNbits dabei im laufenden Betrieb neue Dateien, bleibt die Adresse der Oberfläche gleich (LNbits hängt nur die Startzeit des Servers an). Der Browser kann dann weiter die **alte** Datei zusammen mit der neuen Seite benutzen (aus einem noch offenen Tab oder seinem Zwischenspeicher). LNbits schickt für diese Dateien keine Angaben zur Gültigkeit mit, deshalb ist das nicht sicher, aber nach einer Neuinstallation derselben Version ist es wahrscheinlich. Das zeigt sich zum Beispiel als eingefrorene Seite oder als Fehler wie `… is not a function` in der Browser-Konsole (`F12`).
+LNbits updates installed extensions by itself, at startup and by default every 24 hours. If LNbits loads new
+files while running, the address of the interface stays the same (LNbits only appends the start time of the
+server). The browser can then keep using the **old** file together with the new page (from a tab that is still
+open or from its cache). LNbits sends no validity information with these files, so this is not certain, but after
+reinstalling the same version it is likely. It shows up, for example, as a frozen page or as an error like
+`… is not a function` in the browser console (`F12`).
 
-Das behebst du so:
+You fix it like this:
 
-1. LNbits neu starten: `sudo systemctl restart lnbits` oder im Admin-Bereich **Server neu starten**.
-2. Die Seite einmal **hart neu laden** (`Strg+Umschalt+R`).
+1. Restart LNbits: `sudo systemctl restart lnbits` or **Restart server** in the admin area.
+2. **Hard-reload** the page once (`Ctrl+Shift+R`).
 
-Die Einstellungen dazu stehen im Admin-Bereich unter **Settings → Extensions**: **Update extensions on startup** und **Extension update interval (hours)**. Bei `0` gibt es keine zeitgesteuerten Updates mehr, nur noch beim Start.
+The settings for this are in the admin area under **Settings → Extensions**: **Update extensions on startup** and
+**Extension update interval (hours)**. With `0` there are no more scheduled updates, only at startup.
 
-**Zurück zum alten Stand:** `sudo systemctl stop lnbits`, als `ulnbits` im Ordner `lnbits` mit
-`git checkout v<alte Version>` zurückgehen, `uv sync --all-extras` ausführen und die Sicherung zurückspielen,
-falls sich die Datenbank verändert hat.
+**Back to the old state:** `sudo systemctl stop lnbits`, as `ulnbits` in the `lnbits` folder go back with
+`git checkout v<old version>`, run `uv sync --all-extras` and restore the backup if the database has changed.
 
-## Sicherungen nach dem Update aufräumen
+## Clean up backups after the update
 
-Beim Update bleiben alte Programmstände (`phoenixd-alt`, `albyhub-alt`) und Kopien der Daten
-(`data-backup`) liegen. Sie enthalten dieselben Geheimnisse wie die Originale. Wenn alles ein paar Tage sicher
-läuft und du **nicht mehr zurück** willst, löschst du sie. Zeige erst an, was vorhanden ist:
+An update leaves old program states (`phoenixd-alt`, `albyhub-alt`) and copies of the data (`data-backup`)
+behind. They contain the same secrets as the originals. Once everything has been running safely for a few days
+and you **do not want to go back** anymore, delete them. First show what exists:
 
 ```bash
 sudo ls -d /home/uphoenixd/phoenixd-alt /home/ualbyhub/albyhub-alt /home/ualbyhub/data-backup /home/ulnbits/lnbits/data-backup
 ```
 
-Nicht vorhandene Ordner meldet `ls` als Fehler. Das ist in Ordnung, sie hast du bei diesem Update nicht
-angelegt. Dann löschst du alles auf einmal:
+`ls` reports folders that do not exist as errors. That is fine, you did not create them during this update.
+Then delete everything at once:
 
 ```bash
 sudo rm -rf /home/uphoenixd/phoenixd-alt
@@ -413,18 +418,18 @@ sudo rm -rf /home/ualbyhub/data-backup
 sudo rm -rf /home/ulnbits/lnbits/data-backup
 ```
 
-:::caution[Nicht zu früh löschen]
-Danach gibt es **keinen Rückweg** auf den alten Stand mehr. Lösche erst, wenn die Prüfung des Updates bestanden ist
-und der Dienst einige Tage fehlerfrei läuft. Der Ordner `~/.phoenix` mit dem Seed gehört **nicht** dazu und
-bleibt unberührt. Die Befehle löschen nur die genannten Ordner.
+:::caution[Do not delete too early]
+Afterwards there is **no way back** to the old state. Only delete once the update check has passed and the
+service has been running without errors for a few days. The `~/.phoenix` folder with the seed is **not** part of
+this and stays untouched. The commands only delete the folders named.
 :::
 
-## Wann wie oft
+## How often
 
-| Was | Wie oft |
+| What | How often |
 |---|---|
-| Ubuntu-Pakete | automatisch. Von Hand nur, wenn es eilt, und gelegentlich die Kontrolle, ob die Automatik läuft |
-| Caddy und Fail2ban | mit den Ubuntu-Paketen |
-| phoenixd, Alby Hub, LNbits, Relay | bei jeder neuen Version mit Sicherheitsrelevanz, sonst alle paar Wochen. Folge den Release-Seiten. |
+| Ubuntu packages | automatic. By hand only when it is urgent, and now and then a check that the automation runs |
+| Caddy and Fail2ban | with the Ubuntu packages |
+| phoenixd, Alby Hub, LNbits, relay | with every new version that is security relevant, otherwise every few weeks. Follow the release pages. |
 
-Nach größeren Änderungen wiederholst du die [Prüfliste](/operations/checklist/).
+After major changes, repeat the [checklist](/operations/checklist/).

@@ -1,17 +1,17 @@
 ---
 title: Phalnx
-description: Lightning-Server auf dem eigenen VPS. phoenixd, Alby Hub, LNbits und Caddy sicher einrichten, aufeinander abstimmen und betreiben.
+description: Lightning server on your own VPS. Set up phoenixd, Alby Hub, LNbits and Caddy securely, tune them to each other and run them.
 template: splash
 hero:
   image:
     file: ../../assets/phalnx-logo.webp
-    alt: 'Phalnx: Schild mit Blitz, gehärteter Lightning-Stack'
-  tagline: Ein eigener Lightning-Server auf einem günstigen VPS. Flexibel, gehärtet und Schritt für Schritt nachvollziehbar.
+    alt: 'Phalnx: shield with lightning bolt, hardened Lightning stack'
+  tagline: Your own Lightning server on an inexpensive VPS. Flexible, hardened and traceable step by step.
   actions:
-    - text: Los geht's
+    - text: Let's go
       link: /start/security/
       icon: right-arrow
-    - text: Überblick
+    - text: Overview
       link: /start/overview/
       variant: minimal
 ---
@@ -21,43 +21,43 @@ import AppCards from '../../components/AppCards.astro';
 
 <p class="phalnx-quality">Prepared by humans · developed by AI · tested by humans</p>
 
-## Was du hier bekommst
+## What you get here
 
-Diese Anleitung führt dich von einem leeren Ubuntu-Server zu einem laufenden System aus fünf Anwendungen,
-die jeweils für sich ausgetauscht werden können:
+This guide takes you from an empty Ubuntu server to a running system of five applications, each of which can
+be replaced on its own:
 
 <AppCards />
 
-Ein Klick auf eine Kachel erklärt, warum die Anwendung dabei ist und was sie bringt. Alles zusammen steht auf der
-Seite [Wozu welche Anwendung?](/start/applications/).
+A click on a tile explains why the application is part of it and what it brings. Everything together is on the
+page [Why which application?](/start/applications/).
 
-## So ist die Anleitung aufgebaut
+## How the guide is structured
 
 <CardGrid>
-	<Card title="Einstieg" icon="information">
-		Sicherheitskonzept, Architektur und Vorbereitung. Hier steht, **warum** die Dinge so gebaut sind.
+	<Card title="Getting started" icon="information">
+		Security concept, architecture and preparation. This is where you learn **why** things are built the way they are.
 	</Card>
-	<Card title="Teil A: Server-Grundlage" icon="laptop">
-		Anmeldung, SSH-Härtung, Firewall, Fail2ban, Updates und die getrennten Dienst-Benutzer.
+	<Card title="Part A: Server foundation" icon="laptop">
+		Login, SSH hardening, firewall, Fail2ban, updates and the separate service users.
 	</Card>
-	<Card title="Teil B: Dienste" icon="puzzle">
-		Tunnel, phoenixd, Alby Hub, Relay, LNbits, Caddy, Web-Schutz und Port-Regeln.
+	<Card title="Part B: Services" icon="puzzle">
+		Tunnel, phoenixd, Alby Hub, relay, LNbits, Caddy, web protection and port rules.
 	</Card>
-	<Card title="Teil C: Abnahme und Betrieb" icon="approve-check">
-		Neustart-Test, Prüfliste, Updates, Backups, Alltag und Notfall.
+	<Card title="Part C: Acceptance and operation" icon="approve-check">
+		Reboot test, checklist, updates, backups, daily use and emergencies.
 	</Card>
-	<Card title="Teil D: Optional" icon="setting">
-		Telegram-Benachrichtigungen, nächtliches Backup, externe Sicherung und Wiederherstellung.
+	<Card title="Part D: Optional" icon="setting">
+		Telegram notifications, nightly backup, off-site storage and restore.
 	</Card>
 </CardGrid>
 
-## Meine Werte
+## My values
 
-Oben in der Kopfzeile findest du den Knopf **Meine Werte**. Dort stellst du Server-IP, SSH-Port, Domain
-und weitere Angaben einmal ein. Die hervorgehobenen Stellen in allen Befehlen übernehmen sie, auch der
-Kopier-Knopf der Codeblöcke. Die Werte bleiben nur in deinem Browser.
+In the header you will find the **My values** button. There you enter your server IP, SSH port, domain and
+other details once. The highlighted parts of all commands use them, and so does the copy button of the code
+blocks. The values stay in your browser only.
 
-:::caution[Auf eigene Verantwortung]
-Du richtest einen Server ein, der Geld bewegen kann. Lies jeden Schritt, bevor du ihn ausführst, und
-teste mit kleinen Beträgen. Die Anleitung ist ohne Gewähr.
+:::caution[At your own risk]
+You are setting up a server that can move money. Read every step before you run it, and test with small
+amounts. The guide comes without warranty.
 :::

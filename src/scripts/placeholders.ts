@@ -10,6 +10,7 @@ import type { PlaceholderField } from '../config/placeholders';
 interface Config {
 	fields: PlaceholderField[];
 	groups: string[];
+	ui: { title: string; intro: string; reset: string; close: string };
 }
 
 const STORAGE_KEY = 'phalnx-values-v1';
@@ -132,11 +133,10 @@ export function initPlaceholders() {
 
 		const h = document.createElement('h2');
 		h.id = 'phalnx-dialog-title';
-		h.textContent = 'Meine Werte';
+		h.textContent = config.ui.title;
 		const intro = document.createElement('p');
 		intro.className = 'phalnx-intro';
-		intro.textContent =
-			'Passe die Werte an. Sie ersetzen die hervorgehobenen Stellen in allen Befehlen und im Kopier-Knopf. Gespeichert wird nur in deinem Browser, nichts geht an einen Server.';
+		intro.textContent = config.ui.intro;
 		form.append(h, intro);
 
 		for (const group of config.groups) {
@@ -193,7 +193,7 @@ export function initPlaceholders() {
 		actions.className = 'phalnx-actions';
 		const reset = document.createElement('button');
 		reset.type = 'button';
-		reset.textContent = 'Zurücksetzen';
+		reset.textContent = config.ui.reset;
 		reset.addEventListener('click', () => {
 			for (const f of fields) values[f.key] = f.default;
 			writeStore(values, fields);
@@ -207,7 +207,7 @@ export function initPlaceholders() {
 		const close = document.createElement('button');
 		close.type = 'submit';
 		close.className = 'phalnx-primary';
-		close.textContent = 'Schließen';
+		close.textContent = config.ui.close;
 		actions.append(reset, close);
 		form.append(actions);
 		d.append(form);

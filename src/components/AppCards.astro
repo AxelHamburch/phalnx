@@ -4,6 +4,10 @@
  */
 import { Icon } from '@astrojs/starlight/components';
 import { APPS, inline } from '../config/apps';
+import { UI, langOf, localPath } from '../i18n';
+
+const lang = langOf(Astro);
+const t = UI[lang];
 ---
 
 <div class="phalnx-apps">
@@ -14,8 +18,8 @@ import { APPS, inline } from '../config/apps';
 					<Icon name={app.icon as any} size="1.4rem" />
 					{app.name}
 				</span>
-				<span class="phalnx-app-text">{app.short}</span>
-				<span class="phalnx-app-more">Warum diese Anwendung? →</span>
+				<span class="phalnx-app-text">{app[lang].short}</span>
+				<span class="phalnx-app-more">{t.appMore}</span>
 			</button>
 		))
 	}
@@ -25,14 +29,14 @@ import { APPS, inline } from '../config/apps';
 	APPS.map((app) => (
 		<dialog id={`app-${app.id}`} class="phalnx-app-dialog" aria-label={app.name}>
 			<form method="dialog" class="phalnx-app-close">
-				<button aria-label="Schließen">✕</button>
+				<button aria-label={t.close}>✕</button>
 			</form>
 			<h2>{app.name}</h2>
-			{app.paragraphs.map((p) => (
+			{app[lang].paragraphs.map((p) => (
 				<p set:html={inline(p)} />
 			))}
 			<p>
-				<a href={app.link}>Zum Kapitel {app.name} →</a>
+				<a href={localPath(lang, app.link)}>{t.appChapter} {app.name} →</a>
 			</p>
 		</dialog>
 	))

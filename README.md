@@ -7,7 +7,7 @@ stack, and shows you how to check every step, update it and react when something
 
 *Prepared by humans, developed by AI, tested by humans.*
 
-**Read it here: https://phalnx.21mio.space** (currently in German, English will follow)
+**Read it here: https://phalnx.21mio.space** (English) or **https://phalnx.21mio.space/de/** (German)
 
 ## What is Phalnx?
 
@@ -98,7 +98,7 @@ your node a hidden (private) node.
 - **Optional**: Telegram notifications for larger payments, and a nightly backup (dated archives in a rotating
   store, optionally encrypted with `age` for download or for automatic upload to an AWS S3 bucket with a 14-day
   lifecycle rule).
-- **"My values" panel** (labelled "Meine Werte" in the German guide): enter your IP, SSH port, domain and so on once, and every command in the guide, including
+- **"My values" panel** ("Meine Werte" in German): enter your IP, SSH port, domain and so on once, and every command in the guide, including
   the copy button, uses your values. They stay in your browser.
 
 ## The guide
@@ -114,16 +114,21 @@ your node a hidden (private) node.
 ## AI version
 
 `npm run build` also writes `llms-full.txt` (the whole guide in one text file, with instructions for an AI
-assistant) and `llms.txt` (an index) next to the site. Users can give an AI the link
+assistant) and `llms.txt` (an index) next to the site, for each language (`/llms-full.txt` in English,
+`/de/llms-full.txt` in German). Users can give an AI the link
 `https://phalnx.21mio.space/llms-full.txt` together with a command and its output, and the AI can tell which step
 they are on and what the guide expects. The files are generated from the sidebar in `astro.config.mjs`, so there
 is nothing to maintain.
 
 ## Language
 
-The guide itself is currently **German only**, including the interface labels such as the "Meine Werte" button.
-English will follow. Repository structure, file names and
-the server file names used in the guide are English.
+The guide is available in **English** (default, at `/`) and **German** (at `/de/`). The language switcher in the
+header moves between the two versions of the same page. Repository structure, file names and the server file names
+used in the guide are English in both versions.
+
+Both languages must be kept in step: a change to a page in `src/content/docs/<part>/` needs the same change in
+`src/content/docs/de/<part>/`, and the other way round. Interface texts live in `src/i18n.ts`, English overrides
+for the placeholders in `src/config/placeholders.ts`, application texts in both languages in `src/config/apps.ts`.
 
 ## Support
 
@@ -148,35 +153,38 @@ of `dist/` to your web server.
 
 ```text
 src/
-├── content/docs/            pages (Markdown), one folder per part
+├── content/docs/            English pages (Markdown), one folder per part
+│   ├── de/                  German pages, same structure and file names
 │   ├── start/               intro: security, overview, preparation
 │   ├── server/              part A: server foundation
 │   ├── services/            part B: phoenixd, Alby Hub, relay, LNbits, Caddy ...
 │   ├── operations/          part C: acceptance, updates, emergency
 │   └── optional/            part D: optional add-ons (Telegram notifications, nightly backup, external backup, AWS backup, restore)
-├── config/placeholders.ts   placeholders for the "My values" panel
+├── config/placeholders.ts   placeholders for the "My values" panel (German labels plus English overrides)
+├── i18n.ts                  interface texts (English and German) and language helpers
 ├── config/apps.ts           application descriptions (tiles, popup, overview page)
 ├── config/build.json        build stamp (block height), written by scripts/stamp-build.mjs
 ├── scripts/                 client logic (placeholders panel, diagram and logo zoom)
 ├── components/              header, footer and start page components
 └── styles/custom.css        look of panel and highlights
 scripts/stamp-build.mjs      writes the block height before every build (`npm run build`)
-astro.config.mjs             title, language and sidebar
+astro.config.mjs             title, languages and sidebar (English labels with German translations)
 ```
 
-Sidebar order and labels live in `astro.config.mjs`. Diagrams are written as ` ```mermaid ` blocks and
+Sidebar order and labels live in `astro.config.mjs` (`label` in English, `translations.de` in German). Diagrams are written as ` ```mermaid ` blocks and
 rendered in the browser (`astro-mermaid`).
 
 ## Placeholders (the "My values" panel)
 
 Pages contain changeable values as `__KEY__`, for example `__SSH_PORT__`, `__SERVER_IP__` or `__DOMAIN__`.
-The **My values** button in the header (labelled **Meine Werte** while the guide is German) lets the reader set them. The browser replaces them in text, code
+The **My values** button in the header (**Meine Werte** in German) lets the reader set them. The browser replaces them in text, code
 blocks and the copy button. Values are stored in `localStorage` only.
 
 Add a placeholder:
 
-1. Add an entry in `src/config/placeholders.ts` (key, label, default, allowed pattern).
-2. Use `__NEW_KEY__` in the pages.
+1. Add an entry in `src/config/placeholders.ts` (key, label, default, allowed pattern) and its English label and
+   hint in the `EN` overrides.
+2. Use `__NEW_KEY__` in the pages of both languages.
 
 Rules:
 
@@ -195,7 +203,10 @@ Rules:
 - Only panel values or dummies appear in the guide: no real IPs, domains or credentials. Use the
   documentation range `203.0.113.0/24` for IPs and `example.org` for domains.
 - Server file names used in the guide are English (for example `00-hardening.conf`, `nft-local.service`).
-- Untested commands go into a caution box titled "Nicht getestet" (`:::caution[Nicht getestet]`, German like the rest of the guide).
+- Untested commands go into a caution box titled "Not tested" (`:::caution[Not tested]`), in German
+  `:::caution[Nicht getestet]`.
+- Internal links in German pages start with `/de/`, in English pages without a prefix. Heading anchors differ
+  between the languages, so check links into a heading after renaming it.
 
 ## License
 

@@ -1,66 +1,65 @@
 ---
 title: Caddy
-description: Caddy als Reverse Proxy mit automatischem HTTPS für LNbits einrichten und den Admin-Bereich mit einem zusätzlichen Passwort schützen.
+description: Set up Caddy as a reverse proxy with automatic HTTPS for LNbits and protect the admin area with an extra password.
 ---
 
-Caddy macht **nur LNbits** öffentlich, mit automatischem HTTPS-Zertifikat. Der Admin-Bereich von LNbits liegt
-zusätzlich hinter einem zweiten Passwort. Für Alby Hub gibt es bewusst keinen Eintrag.
+Caddy makes **only LNbits** public, with an automatic HTTPS certificate. The LNbits admin area additionally sits
+behind a second password. There is deliberately no entry for Alby Hub.
 
-:::tip[Domain rechtzeitig einstellen]
-Richte die Domain und den A-Eintrag (siehe unten) am besten **schon vor diesem Kapitel** ein, zum Beispiel gleich zu
-Beginn der Anleitung. Die Umstellung wird erst mit Verzögerung überall sichtbar, das kann einige Stunden
-dauern. Wer erst hier anfängt, muss sonst warten, bis Caddy sein Zertifikat holen kann.
+:::tip[Set up the domain in good time]
+Set up the domain and the A record (see below) ideally **before this chapter**, for example right at the
+beginning of the guide. The change only becomes visible everywhere with a delay, which can take a few hours.
+If you only start here, you otherwise have to wait until Caddy can get its certificate.
 :::
 
 ## DNS
 
-Beim Domain-Anbieter legst du einen **A-Eintrag** an: `__DOMAIN__` → `__SERVER_IP__`. Auf dem PC prüfst du:
+At your domain provider you create an **A record**: `__DOMAIN__` → `__SERVER_IP__`. On your PC you check:
 
 ```powershell
 Resolve-DnsName __DOMAIN__
 ```
 
-`Resolve-DnsName` gibt es nur in PowerShell. In jedem Terminal (PowerShell, `cmd`, Git Bash) geht stattdessen
-`nslookup __DOMAIN__`, auf macOS und Linux `dig +short __DOMAIN__`.
+`Resolve-DnsName` only exists in PowerShell. In any terminal (PowerShell, `cmd`, Git Bash) you can use
+`nslookup __DOMAIN__` instead, on macOS and Linux `dig +short __DOMAIN__`.
 
-Die Ausgabe muss die Server-IP zeigen. Erst dann weiter, sonst bekommt Caddy kein Zertifikat.
+The output must show the server IP. Only continue then, otherwise Caddy does not get a certificate.
 
-:::tip[Neue oder geänderte IP: Es kann dauern]
-Hast du den A-Eintrag gerade erst gesetzt oder die IP umgestellt, dauert es, bis **dein** PC die neue IP sieht.
-Wichtig ist zuerst, dass ein Online-Check wie [dnschecker.org](https://dnschecker.org) weltweit die **richtige
-IP** anzeigt. Dann ist der Eintrag korrekt, und du musst nichts mehr ändern.
+:::tip[New or changed IP: it can take a while]
+If you have only just set the A record or changed the IP, it takes a while until **your** PC sees the new IP.
+What matters first is that an online check like [dnschecker.org](https://dnschecker.org) shows the **correct
+IP** worldwide. Then the record is correct, and you do not need to change anything.
 
-Dein PC, dein Router oder dein Provider speichern den alten Wert noch, bis seine **TTL** abgelaufen ist. Die TTL
-stellst du beim Domain-Anbieter ein. Je nach Wert dauert das bis zu einigen Stunden. In der Ausgabe von
-`Resolve-DnsName` steht in der Spalte `TTL` die Restzeit in Sekunden. Der Browser landet bis dahin beim **alten**
-Server und meldet zum Beispiel `ERR_SSL_PROTOCOL_ERROR` oder einen Fehler `503`.
+Your PC, your router or your provider keep the old value until its **TTL** has expired. You set the TTL at your
+domain provider. Depending on the value this takes up to a few hours. In the output of `Resolve-DnsName`, the
+`TTL` column shows the remaining time in seconds. Until then the browser ends up at the **old** server and
+reports, for example, `ERR_SSL_PROTOCOL_ERROR` or an error `503`.
 
-Prüfe, ob ein öffentlicher DNS-Server schon die neue IP kennt:
+Check whether a public DNS server already knows the new IP:
 
 ```powershell
 Resolve-DnsName __DOMAIN__ -Server 1.1.1.1
 ```
 
-Kommt dort die neue IP, ist alles in Ordnung, nur dein PC hängt noch am Zwischenspeicher. Du kannst warten oder
-es umgehen:
+If the new IP comes back there, everything is fine, only your PC is still stuck on its cache. You can wait or
+work around it:
 
-- **Test ohne Warten:** Dieser Befehl nimmt die neue IP direkt und zeigt, ob Caddy und LNbits antworten. Es muss
-  `200` kommen:
+- **Test without waiting:** This command uses the new IP directly and shows whether Caddy and LNbits answer.
+  `200` must come back:
 
   ```bash
   curl -s -o /dev/null -w '%{http_code}\n' --resolve __DOMAIN__:443:__SERVER_IP__ https://__DOMAIN__/
   ```
 
-- **Zwischenspeicher des PCs leeren:** `ipconfig /flushdns` in einer PowerShell **mit Administratorrechten**. Zählt
-  die TTL danach weiter herunter, liegt der alte Wert im Router oder beim Provider.
-- **Browser an Cloudflare binden:** In Chrome unter Einstellungen → Datenschutz und Sicherheit → Sicherheit
-  **Sicheres DNS verwenden** einschalten und Cloudflare (1.1.1.1) wählen. Dann fragt der Browser direkt dort und
-  sieht die neue IP.
-- **Beim nächsten Umzug:** Senke die TTL beim Domain-Anbieter schon einige Stunden vorher auf einen kleinen Wert,
-  falls er das erlaubt.
+- **Clear the PC's cache:** `ipconfig /flushdns` in a PowerShell **with administrator rights**. If the TTL keeps
+  counting down afterwards, the old value is in the router or at the provider.
+- **Tie the browser to Cloudflare:** In Chrome, under Settings → Privacy and security → Security, turn on
+  **Use secure DNS** and choose Cloudflare (1.1.1.1). Then the browser asks there directly and sees the new IP.
+- **For the next move:** Lower the TTL at your domain provider to a small value a few hours in advance, if it
+  allows that.
 :::
 
-## Installieren (offizielles Paket)
+## Install (official package)
 
 ```bash
 sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
@@ -75,33 +74,32 @@ sudo apt install -y caddy
 sudo install -d -o caddy -g caddy -m 750 /var/log/caddy
 ```
 
-Dabei entsteht der Benutzer `caddy`. Den brauchen die [Port-Regeln](/services/port-rules/).
+This creates the user `caddy`. The [port rules](/services/port-rules/) need it.
 
-## Passwort für den Admin-Bereich
+## Password for the admin area
 
-Wähle ein **neues** Passwort (nicht das LNbits-Passwort) und erzeuge den Hash:
+Choose a **new** password (not the LNbits password) and create the hash:
 
 ```bash
 caddy hash-password
 ```
 
-Der Hash beginnt mit `$2a$`.
+The hash starts with `$2a$`.
 
-:::caution[Jetzt „Meine Werte" öffnen]
-Kopiere den Hash und öffne oben in der Kopfzeile **Meine Werte**. Trage ihn dort im Feld
-**Passwort-Hash für Caddy** ein. Erst dann stehen in den folgenden Befehlen dieser Seite dein echter Hash statt
-des Platzhalters `HASH_EINFUEGEN`. Sonst startet Caddy nicht. Der Hash wird aus Sicherheitsgründen **nicht
-gespeichert**. Lädst du die Seite neu, trägst du ihn erneut ein.
+:::caution[Open "My values" now]
+Copy the hash and open **My values** in the header. Enter it there in the field **Password hash for Caddy**.
+Only then do the following commands on this page contain your real hash instead of the placeholder
+`PASTE_HASH_HERE`. Otherwise Caddy does not start. For security reasons the hash is **not stored**. If you
+reload the page, enter it again.
 :::
 
-Du trägst ihn als Umgebungsvariable ein, damit er nicht im Caddyfile steht:
+You enter it as an environment variable so that it is not in the Caddyfile:
 
 ```bash
 sudo systemctl edit caddy
 ```
 
-Oberhalb der Zeile „Lines below this comment will be discarded" fügst du ein. Setze deinen Hash unter
-**Meine Werte** ein:
+Paste above the line "Lines below this comment will be discarded". Your hash is filled in from **My values**:
 
 ```ini
 [Service]
@@ -113,8 +111,8 @@ sudo systemctl daemon-reload
 ```
 
 :::caution
-Das muss **vor** dem neuen Caddyfile passieren. Ist die Variable beim Start leer, startet Caddy nicht und alle
-Seiten sind offline.
+This must happen **before** the new Caddyfile. If the variable is empty at startup, Caddy does not start and all
+sites are offline.
 :::
 
 ## Caddyfile
@@ -123,12 +121,11 @@ Seiten sind offline.
 sudo nano /etc/caddy/Caddyfile
 ```
 
-Ersetze den **gesamten Inhalt**. Die Werte stellst du über **Meine Werte** ein. `__CADDY_USER__` ist der
-Benutzername der zusätzlichen Passwortabfrage vor dem Admin-Bereich, in allen drei Blöcken derselbe. Es ist
-nicht der LNbits-Login.
+Replace the **entire content**. You set the values via **My values**. `__CADDY_USER__` is the user name of the
+extra password prompt in front of the admin area, the same in all three blocks. It is not the LNbits login.
 
 ```text
-(zugriffslog) {
+(accesslog) {
     log {
         output file /var/log/caddy/access.log {
             roll_size 50MiB
@@ -148,9 +145,9 @@ nicht der LNbits-Login.
 }
 
 __DOMAIN__ {
-    import zugriffslog
+    import accesslog
 
-    # Admin-Bereich: zusätzliches Passwort
+    # Admin area: extra password
     @lnbits_admin {
         path /admin /admin/* /users /users/* /audit /audit/* /node /node/api/*
     }
@@ -190,43 +187,42 @@ __DOMAIN__ {
 }
 ```
 
-Was der Admin-Schutz abdeckt:
+What the admin protection covers:
 
-- Einstellungen, Backup, Neustart (`/admin`)
-- Benutzerverwaltung (`/users`) und Audit-Log (`/audit`)
-- Node-Oberfläche inklusive **Kanal schließen** (`/node`)
-- Erweiterungen **installieren, deinstallieren, global ein- und ausschalten** und deren Berechtigungen
+- Settings, backup, restart (`/admin`)
+- User management (`/users`) and audit log (`/audit`)
+- Node interface including **closing the channel** (`/node`)
+- **Installing, uninstalling, globally enabling and disabling** extensions and their permissions
 
-Frei bleiben Wallets, Zahlungen, LNURL und die Erweiterungen für normale Nutzer. Sie sehen nie eine
-Passwortabfrage.
+Wallets, payments, LNURL and the extensions for normal users stay open. They never see a password prompt.
 
-## Konfiguration prüfen
+## Check the configuration
 
-Zuerst prüfst du, ob die Datei gültig ist. Der Befehl setzt für die Prüfung einen Wegwerf-Hash ein, deinen
-echten Hash brauchst du hier nicht:
+First you check whether the file is valid. For the check, the command inserts a throwaway hash, you do not need
+your real hash here:
 
 ```bash
 sudo -u caddy env LNBITS_ADMIN_HASH="$(caddy hash-password --plaintext test)" caddy validate --config /etc/caddy/Caddyfile
 ```
 
-Am Ende muss `Valid configuration` stehen. Die Warnung „Caddyfile input is not formatted" betrifft nur die Optik
-und ist kein Fehler. Danach startest du neu:
+At the end it must say `Valid configuration`. The warning "Caddyfile input is not formatted" only concerns the
+looks and is not an error. Then restart:
 
 ```bash
 sudo systemctl restart caddy
 ```
 
-Erst beim Neustart kommt dein echter Hash aus `systemctl edit caddy` zum Einsatz. Startet Caddy jetzt nicht und
-nennt das Log `base64-decoding password: illegal base64 data`, steht dort noch der Platzhalter `HASH_EINFUEGEN`
-statt deines Hashes. Korrigiere ihn mit `sudo systemctl edit caddy`, dann
+Only at the restart is your real hash from `systemctl edit caddy` used. If Caddy does not start now and the log
+says `base64-decoding password: illegal base64 data`, the placeholder `PASTE_HASH_HERE` is still there instead
+of your hash. Fix it with `sudo systemctl edit caddy`, then
 `sudo systemctl daemon-reload && sudo systemctl restart caddy`.
 
-Spätere Änderungen am Caddyfile übernimmst du mit `reload` statt `restart`, ohne Ausfall. Siehe
-[Caddy ändern](/operations/daily-use/#caddy-ändern).
+You apply later changes to the Caddyfile with `reload` instead of `restart`, without downtime. See
+[Changing Caddy](/operations/daily-use/#changing-caddy).
 
-## Prüfen
+## Check
 
-Caddy holt beim ersten Start das Zertifikat:
+Caddy fetches the certificate on the first start:
 
 ```bash
 sudo systemctl status caddy --no-pager
@@ -237,32 +233,32 @@ curl -s -o /dev/null -w '%{http_code}\n' https://__DOMAIN__/
 curl -s -o /dev/null -w '%{http_code}\n' https://__DOMAIN__/admin
 ```
 
-Erwartet: `200` für die erste Adresse und `401` für `/admin`.
+Expected: `200` for the first address and `401` for `/admin`.
 
-### Im Browser testen
+### Test in the browser
 
-Öffne ein **Inkognito-Fenster**, damit keine alten Daten stören:
+Open an **incognito window** so that no old data interferes:
 
-1. Rufe `https://__DOMAIN__` auf. Es muss die Anmeldeseite von LNbits erscheinen, mit gültigem Schloss-Symbol.
-2. Melde dich mit dem **Super User** an, den du bei der Ersteinrichtung von LNbits angelegt hast. Dabei kommt
-   **keine** Passwortabfrage von Caddy, denn der Login gehört nicht zum geschützten Bereich.
-3. Klicke dann in LNbits auf **Settings** oder **Users**. Jetzt fragt der Browser nach dem Caddy-Passwort. Als
-   Benutzername gibst du `__CADDY_USER__` ein, als Passwort das, aus dem du den Hash erzeugt hast. Erst danach
-   öffnet sich der Bereich.
+1. Go to `https://__DOMAIN__`. The LNbits login page must appear, with a valid padlock icon.
+2. Log in with the **super user** you created during the initial LNbits setup. **No** password prompt from
+   Caddy appears, because the login is not part of the protected area.
+3. Then click **Settings** or **Users** in LNbits. Now the browser asks for the Caddy password. As user name
+   you enter `__CADDY_USER__`, as password the one you created the hash from. Only then does the area open.
 
-Kommt die Abfrage bei Settings oder Users nicht, ist der Admin-Schutz nicht aktiv (siehe unten).
+If the prompt does not appear for Settings or Users, the admin protection is not active (see below).
 
-### Wenn es nicht klappt
+### If it does not work
 
-- **Der Browser zeigt `ERR_SSL_PROTOCOL_ERROR` oder eine ganz andere Seite:** Meist löst dein PC die Domain noch
-  auf die alte IP auf (siehe Tipp im Abschnitt DNS). Prüfe mit `Resolve-DnsName __DOMAIN__ -Server 1.1.1.1`.
-- **`502` statt `200`:** Caddy erreicht LNbits nicht. Prüfe `sudo systemctl status lnbits --no-pager` und
-  `sudo ss -tlnp | grep 5000` (es muss `127.0.0.1:5000` erscheinen).
-- **Caddy startet nicht (`failed`):** Meist fehlt `LNBITS_ADMIN_HASH`. Prüfe
+- **The browser shows `ERR_SSL_PROTOCOL_ERROR` or a completely different page:** Usually your PC still
+  resolves the domain to the old IP (see the tip in the DNS section). Check with
+  `Resolve-DnsName __DOMAIN__ -Server 1.1.1.1`.
+- **`502` instead of `200`:** Caddy cannot reach LNbits. Check `sudo systemctl status lnbits --no-pager` and
+  `sudo ss -tlnp | grep 5000` (`127.0.0.1:5000` must appear).
+- **Caddy does not start (`failed`):** Usually `LNBITS_ADMIN_HASH` is missing. Check
   `sudo systemctl show caddy -p Environment`.
-- **Admin-Pfade liefern nicht `401`:** Das neue Caddyfile ist nicht aktiv. Prüfe mit
-  `grep -n lnbits_admin /etc/caddy/Caddyfile` und starte Caddy neu.
-- **Neues Passwort:** `caddy hash-password` ausführen, den Hash in `sudo systemctl edit caddy` ersetzen,
-  dann `sudo systemctl daemon-reload && sudo systemctl restart caddy`.
+- **Admin paths do not return `401`:** The new Caddyfile is not active. Check with
+  `grep -n lnbits_admin /etc/caddy/Caddyfile` and restart Caddy.
+- **New password:** Run `caddy hash-password`, replace the hash in `sudo systemctl edit caddy`, then
+  `sudo systemctl daemon-reload && sudo systemctl restart caddy`.
 
-Weiter mit [Fail2ban für LNbits](/services/fail2ban-web/).
+Continue with [Fail2ban for LNbits](/services/fail2ban-web/).

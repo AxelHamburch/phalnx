@@ -1,38 +1,36 @@
 ---
-title: Prüfliste
-description: Eine Liste von Befehlen, mit der du nach der Einrichtung und nach jeder größeren Änderung prüfst, ob die Härtung noch stimmt.
+title: Checklist
+description: A list of commands to check after the setup and after every major change whether the hardening still holds.
 ---
 
-Jeder Block zeigt, ob ein Teil der Härtung noch stimmt. Gib die Befehle nacheinander ein und vergleiche mit
-der Erwartung darunter. Wiederhole die Prüfliste nach jeder größeren Änderung.
+Each block shows whether one part of the hardening still holds. Enter the commands one after the other and
+compare with the expectation below. Repeat the checklist after every major change.
 
-## Anmeldung per SSH
+## SSH login
 
-Nur Schlüssel, kein Root, nur der Admin-Benutzer, dein Port:
+Keys only, no root, only the admin user, your port:
 
 ```bash
 sudo sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication|allowusers) '
 ```
 
-Erwartet: `port __SSH_PORT__`, `permitrootlogin no`, `passwordauthentication no`,
-`allowusers __ADMIN_USER__`. Diese Ausgabe zeigt, was SSH tatsächlich benutzt. Mehr ist hier nicht zu
-prüfen.
+Expected: `port __SSH_PORT__`, `permitrootlogin no`, `passwordauthentication no`, `allowusers __ADMIN_USER__`.
+This output shows what SSH actually uses. There is nothing more to check here.
 
 :::note
-In den SSH-Dateien dürfen mehrere `PasswordAuthentication`-Zeilen stehen. Bei SSH gilt der **zuerst gelesene**
-Wert, und deine Datei `00-hardening.conf` wird vor der Hauptdatei gelesen. Maßgeblich ist immer die Ausgabe von
-`sshd -T`.
+The SSH files may contain several `PasswordAuthentication` lines. With SSH the **first value read** wins, and
+your file `00-hardening.conf` is read before the main file. The output of `sshd -T` is always what counts.
 :::
 
-## Benutzer
+## Users
 
-Wer hat eine Shell, wer ist root, wer darf `sudo`:
+Who has a shell, who is root, who may use `sudo`:
 
 ```bash
-getent passwd | grep -E 'zero|bash$'
+getent passwd | grep -E '__ADMIN_USER__|bash$'
 ```
 
-Nur `__ADMIN_USER__` und `root` dürfen eine echte Shell (`/bin/bash`) haben. Die Dienst-Benutzer haben
+Only `__ADMIN_USER__` and `root` may have a real shell (`/bin/bash`). The service users have
 `/usr/sbin/nologin`.
 
 ```bash
@@ -40,131 +38,130 @@ sudo awk -F: '($3==0){print}' /etc/passwd
 getent group sudo
 ```
 
-Nur `root` hat die UID 0. In der Gruppe `sudo` steht nur `__ADMIN_USER__`.
+Only `root` has UID 0. Only `__ADMIN_USER__` is in the `sudo` group.
 
-## Dateirechte der Geheimnisse
+## File permissions of the secrets
 
 ```bash
 sudo find /home -maxdepth 3 \( -name '*.env' -o -name 'seed.dat' -o -name 'phoenix.conf' \) -exec ls -l {} \;
 ```
 
-Alle gefundenen Dateien müssen `-rw-------` haben (`600`), Eigentümer ist der jeweilige Dienst-Benutzer.
+All files found must have `-rw-------` (`600`), the owner is the respective service user.
 
-## Ports und Firewall
+## Ports and firewall
 
 ```bash
 sudo ss -tulpn
 ```
 
-Auf allen Adressen (`0.0.0.0` oder `*`) lauschen dürfen `sshd` auf `__SSH_PORT__` und `caddy` auf 80 und 443.
-Die Ports 9740, 5000 und 7777 lauschen nur auf `127.0.0.1`.
+On all addresses (`0.0.0.0` or `*`) only `sshd` on `__SSH_PORT__` and `caddy` on 80 and 443 may listen. Ports
+9740, 5000 and 7777 listen only on `127.0.0.1`.
 
-- **Alby Hub (8029)** lauscht bei dieser Version auf `*:8029`. Das ist unproblematisch, solange die Firewall den
-  Port blockiert (der Test von außen unten), aber der Schutz hängt dann allein an `ufw`.
-- Die Ports 53 (DNS) und 2019 (Verwaltung von Caddy) sind nur lokal.
-- Dass Caddy auch `udp 443` zeigt, ist normal (HTTP/3). `ufw` lässt von außen nur TCP zu.
+- **Alby Hub (8029)** listens on `*:8029` in this version. That is fine as long as the firewall blocks the port
+  (the outside test below), but then the protection depends on `ufw` alone.
+- Ports 53 (DNS) and 2019 (Caddy administration) are local only.
+- That Caddy also shows `udp 443` is normal (HTTP/3). `ufw` only lets TCP in from outside.
 
 ```bash
 sudo ufw status verbose
 ```
 
-Erwartet: `active`, eingehend sind nur `__SSH_PORT__`, 80 und 443 erlaubt.
+Expected: `active`, incoming only `__SSH_PORT__`, 80 and 443 are allowed.
 
-Von außen prüfst du auf dem PC, dass die Dienst-Ports zu sind:
+From outside, you check on your PC that the service ports are closed:
 
 ```powershell
 Test-NetConnection __SERVER_IP__ -Port 9740
 Test-NetConnection __SERVER_IP__ -Port 8029
 ```
 
-Beide müssen `TcpTestSucceeded : False` zeigen. Zur Gegenprobe muss `-Port __SSH_PORT__` `True` zeigen.
+Both must show `TcpTestSucceeded : False`. As a cross-check, `-Port __SSH_PORT__` must show `True`.
 
-In **Git Bash** (und auf Linux) geht derselbe Test mit Bordmitteln:
-
-```bash
-timeout 3 bash -c '</dev/tcp/__SERVER_IP__/9740' && echo OFFEN || echo ZU
-timeout 3 bash -c '</dev/tcp/__SERVER_IP__/8029' && echo OFFEN || echo ZU
-```
-
-Auf **macOS** (dort gibt es `timeout` nicht, dafür `nc`):
+In **Git Bash** (and on Linux) the same test works with built-in tools:
 
 ```bash
-nc -z -w 3 __SERVER_IP__ 9740 && echo OFFEN || echo ZU
-nc -z -w 3 __SERVER_IP__ 8029 && echo OFFEN || echo ZU
+timeout 3 bash -c '</dev/tcp/__SERVER_IP__/9740' && echo OPEN || echo CLOSED
+timeout 3 bash -c '</dev/tcp/__SERVER_IP__/8029' && echo OPEN || echo CLOSED
 ```
 
-Beide Zeilen müssen `ZU` zeigen. Zur Gegenprobe muss derselbe Befehl mit dem Port `__SSH_PORT__` `OFFEN` zeigen.
+On **macOS** (there is no `timeout` there, but `nc`):
 
-## Dienste und Schutz
+```bash
+nc -z -w 3 __SERVER_IP__ 9740 && echo OPEN || echo CLOSED
+nc -z -w 3 __SERVER_IP__ 8029 && echo OPEN || echo CLOSED
+```
+
+Both lines must show `CLOSED`. As a cross-check, the same command with port `__SSH_PORT__` must show `OPEN`.
+
+## Services and protection
 
 ```bash
 systemctl is-active fail2ban ufw unattended-upgrades nft-local phoenixd relay albyhub lnbits caddy
 ```
 
-Jede Zeile muss `active` sein.
+Every line must be `active`.
 
 ```bash
 sudo fail2ban-client status
 ```
 
-Die Liste muss `sshd`, `lnbits-auth` und `lnbits-admin` enthalten.
+The list must contain `sshd`, `lnbits-auth` and `lnbits-admin`.
 
 ```bash
 sudo journalctl -p err -b --no-pager | tail -20
 ```
 
-Zeigt Fehler seit dem Start. Es sollte nichts Auffälliges dabei sein.
+Shows errors since boot. There should be nothing unusual.
 
-Optional bewertet systemd, wie stark die Sandbox der Dienste abgesichert ist:
+Optionally systemd rates how well the sandbox of the services is secured:
 
 ```bash
 for s in phoenixd relay albyhub lnbits; do sudo systemd-analyze security $s --no-pager | tail -1; done
 ```
 
-Bei allen vier Diensten ist `5.1 MEDIUM` zu erwarten. Deutlich schlechter (zum Beispiel `8.3 EXPOSED`) heißt:
-In der Service-Datei fehlen Sandbox-Zeilen.
+`5.1 MEDIUM` is expected for all four services. Much worse (for example `8.3 EXPOSED`) means: sandbox lines are
+missing from the service file.
 
-## Überraschungen finden
+## Find surprises
 
-Nichts darf laufen, was du nicht selbst eingerichtet hast. Zwei Befehle zeigen versteckte Zeitpläne und
-selbst angelegte Dienste:
+Nothing may run that you did not set up yourself. Two commands show hidden schedules and self-created services:
 
 ```bash
 sudo ls /etc/cron.d /var/spool/cron/crontabs
 find /etc/systemd/system -maxdepth 1 -name '*.service' -type f
 ```
 
-Erwartet:
-- **Cron:** nur Systemeinträge wie `e2scrub_all` und `kernel` in `/etc/cron.d`, der Ordner `crontabs` ist leer.
-- **Dienste:** genau deine fünf: `albyhub`, `lnbits`, `nft-local`, `phoenixd` und `relay`.
+Expected:
+- **Cron:** only system entries like `e2scrub_all` and `kernel` in `/etc/cron.d`, the `crontabs` folder is empty.
+- **Services:** exactly your five: `albyhub`, `lnbits`, `nft-local`, `phoenixd` and `relay`.
 
-Alles andere siehst du dir an: `sudo cat /etc/cron.d/<Name>` oder `systemctl cat <Name>`.
+Look at everything else: `sudo cat /etc/cron.d/<name>` or `systemctl cat <name>`.
 
-## Zusammenfassung der Tests
+## Summary of the tests
 
-| Test | Erwartung |
+| Test | Expectation |
 |---|---|
-| SSH als `root` | verweigert |
-| SSH mit Passwort | verweigert |
-| SSH als `uphoenixd` oder `ualbyhub` | verweigert |
-| Port 22 | geschlossen |
-| 9740, 8029, 5000, 7777 von außen | geschlossen |
-| `sudo -u ulnbits curl -m 3 http://127.0.0.1:9740/getinfo` | scheitert (Verbindung abgelehnt) |
+| SSH as `root` | refused |
+| SSH with password | refused |
+| SSH as `uphoenixd` or `ualbyhub` | refused |
+| Port 22 | closed |
+| 9740, 8029, 5000, 7777 from outside | closed |
+| `sudo -u ulnbits curl -m 3 http://127.0.0.1:9740/getinfo` | fails (connection refused) |
 | `sudo -u ualbyhub curl -m 3 http://127.0.0.1:9740/getinfo` | `401` |
 | `sudo -u ualbyhub ls /home/uphoenixd` | Permission denied |
 | `sudo -u ulnbits ls /home/ualbyhub` | Permission denied |
 | `sudo ss -tlnp \| grep 7777` | `127.0.0.1:7777` |
-| `sudo nft list table inet local` | die vier Regeln sind da |
-| `sudo ufw status` | active, nur `__SSH_PORT__`, 80 und 443 |
-| `sudo fail2ban-client status sshd` | läuft, Port `__SSH_PORT__` |
+| `sudo nft list table inet local` | the four rules are there |
+| `sudo ufw status` | active, only `__SSH_PORT__`, 80 and 443 |
+| `sudo fail2ban-client status sshd` | running, port `__SSH_PORT__` |
 
-## Ergebnis aufheben
+## Keep the result
 
-Willst du die Ergebnisse später vergleichen, speichere die wichtigsten in einer Datei:
+If you want to compare the results later, save the most important ones to a file:
 
 ```bash
 { sudo sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication|allowusers) '; sudo ss -tulpn; sudo ufw status verbose; systemctl is-active fail2ban ufw unattended-upgrades nft-local phoenixd relay albyhub lnbits caddy; } > ~/check_$(date +%F).txt
 ```
 
-Zwei Dateien vergleichst du mit `diff ~/check_<old-date>.txt ~/check_<new-date>.txt`. So fällt auf,
-wenn sich etwas verändert hat, zum Beispiel ein neuer offener Port.
+You compare two files with `diff ~/check_<old-date>.txt ~/check_<new-date>.txt`. That way you notice when
+something has changed, for example a new open port.

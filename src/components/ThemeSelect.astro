@@ -5,9 +5,15 @@
  * Starlight rendert diese Komponente in der Kopfzeile und im mobilen Menü.
  */
 import Default from '@astrojs/starlight/components/ThemeSelect.astro';
-import { PLACEHOLDERS, PLACEHOLDER_GROUPS } from '../config/placeholders';
+import { placeholdersFor } from '../config/placeholders';
+import { UI, langOf } from '../i18n';
 
-const config = JSON.stringify({ fields: PLACEHOLDERS, groups: PLACEHOLDER_GROUPS });
+const lang = langOf(Astro);
+const t = UI[lang];
+const config = JSON.stringify({
+	...placeholdersFor(lang),
+	ui: { title: t.values, intro: t.valuesIntro, reset: t.reset, close: t.close },
+});
 ---
 
 <phalnx-values data-config={config}>
@@ -33,7 +39,7 @@ const config = JSON.stringify({ fields: PLACEHOLDERS, groups: PLACEHOLDER_GROUPS
 			<line x1="9" y1="8" x2="15" y2="8"></line>
 			<line x1="17" y1="16" x2="23" y2="16"></line>
 		</svg>
-		<span>Meine Werte</span>
+		<span>{t.values}</span>
 	</button>
 </phalnx-values>
 <Default {...Astro.props} />

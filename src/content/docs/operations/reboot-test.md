@@ -1,70 +1,69 @@
 ---
-title: Neustart-Test
-description: Einmal ausdrücklich neu starten und prüfen, ob alle Dienste in der richtigen Reihenfolge von allein wieder laufen.
+title: Reboot test
+description: Reboot once on purpose and check whether all services come back on their own in the right order.
 ---
 
-Der Server kann jederzeit neu starten: nach einem Kernel-Update, durch Wartung des Anbieters oder nach einem
-Absturz. Dann muss **alles von allein wieder laufen**. Das testest du einmal ausdrücklich, bevor du dem System
-Geld anvertraust.
+The server can reboot at any time: after a kernel update, during provider maintenance or after a crash. Then
+**everything must run again on its own**. You test this once on purpose before you trust the system with
+money.
 
-## Neu starten
+## Reboot
 
 ```bash
 sudo reboot
 ```
 
-Warte etwa eine Minute und melde dich wieder an. Dann prüfst du:
+Wait about a minute and log in again. Then check:
 
 ```bash
 systemctl is-active phoenixd relay albyhub lnbits caddy nft-local fail2ban
 ```
 
-Jede Zeile muss `active` zeigen. Das gilt auch für `nft-local` (Port-Regeln) und `fail2ban`. Dann prüfst du, ob sich
-LNbits von allein wieder mit Alby Hub verbunden hat:
+Every line must show `active`. That also applies to `nft-local` (port rules) and `fail2ban`. Then check whether
+LNbits has reconnected to Alby Hub on its own:
 
 ```bash
 sudo journalctl -u lnbits -b --no-pager | grep -i nwc
 ```
 
-`-b` zeigt nur den aktuellen Start. Am Ende muss eine Zeile stehen wie:
+`-b` shows only the current boot. At the end there must be a line like:
 
 ```text
 SUCCESS | Backend NWCWallet connected and with a balance of 1006000 msat.
 ```
 
-Die Zahl ist das Guthaben der Finanzierungsquelle in **Millisats** (1.000 msat = 1 Sat). Die Zeile davor muss
-`NWCConnection is ready. relay: ws://127.0.0.1:7777` heißen. Fehlt die Verbindung oder gibt es Zeitüberschreitungen,
-waren Relay oder Alby Hub noch nicht bereit, oder die NWC-Adresse stimmt nicht.
+The number is the balance of the funding source in **millisats** (1,000 msat = 1 sat). The line before must read
+`NWCConnection is ready. relay: ws://127.0.0.1:7777`. If the connection is missing or there are timeouts, the
+relay or Alby Hub were not ready yet, or the NWC address is wrong.
 
-## Was zu prüfen ist
+## What to check
 
-- **Alby Hub entsperrt sich selbst.** Öffne es über den Tunnel. Ist es gesperrt, fehlt Auto-Unlock (siehe
+- **Alby Hub unlocks itself.** Open it through the tunnel. If it is locked, auto-unlock is missing (see
   [Alby Hub](/services/albyhub/#auto-unlock)).
-- **Optional: LNbits zahlt ohne Eingriff.** Sende 100 Sats aus LNbits. Klappt das, ist die Reihenfolge richtig
-  und die NWC-Verbindung baut sich nach dem Neustart selbst wieder auf.
+- **Optional: LNbits pays without intervention.** Send 100 sats from LNbits. If that works, the order is right
+  and the NWC connection re-establishes itself after the reboot.
 
-## Wenn LNbits nicht zahlen kann
+## If LNbits cannot pay
 
-LNbits startet unabhängig von Alby Hub und vom Relay. War die Finanzierungsquelle beim Start noch nicht
-erreichbar, kann LNbits zunächst eine Fehlermeldung zeigen. Wie sich LNbits dabei verhält, hängt von der
-Version ab. Ob beim Neustart etwas schiefgelaufen ist, siehst du im Log der letzten zwei Stunden:
+LNbits starts independently of Alby Hub and the relay. If the funding source was not reachable yet at startup,
+LNbits may show an error message at first. How LNbits behaves here depends on the version. Whether something
+went wrong at the reboot, you can see in the log of the last two hours:
 
 ```bash
 sudo journalctl -u lnbits -f --since "2 hour ago"
 ```
 
-`-f` zeigt neue Zeilen laufend an. Mit Strg+C beendest du die Anzeige. Hilft Abwarten nicht, startest du LNbits
-neu:
+`-f` keeps showing new lines. With Ctrl+C you stop the display. If waiting does not help, restart LNbits:
 
 ```bash
 sudo systemctl restart lnbits
 ```
 
-Tritt das bei jedem Neustart auf, erhöhe die Wartezeit `ExecStartPre=/bin/sleep 5` in
-`lnbits.service` (siehe [LNbits](/services/lnbits/)).
+If this happens at every reboot, increase the wait `ExecStartPre=/bin/sleep 5` in `lnbits.service` (see
+[LNbits](/services/lnbits/)).
 
-## Danach
+## Afterwards
 
-- Gehe die [Prüfliste](/operations/checklist/) durch.
-- Mache beim Anbieter einen **Snapshot** als Ausgangspunkt. Ein Snapshot enthält auch Geheimnisse. Bewahre
-  ihn nicht ungeschützt auf.
+- Go through the [checklist](/operations/checklist/).
+- Take a **snapshot** at the provider as a starting point. A snapshot also contains secrets. Do not keep it
+  unprotected.

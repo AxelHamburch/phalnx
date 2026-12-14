@@ -1,46 +1,44 @@
 ---
-title: Lokaler Relay (strfry)
-description: Einen eigenen Nostr-Relay nur für den Server bauen, damit Alby Hub und LNbits ohne Umweg über das Internet über NWC sprechen.
+title: Local relay (strfry)
+description: Build your own Nostr relay just for the server, so that Alby Hub and LNbits talk via NWC without a detour through the internet.
 ---
 
-## Wozu ein eigener Relay
+## Why your own relay
 
-Alby Hub und LNbits sprechen über **NWC**. Dafür brauchen beide einen Nostr-Relay, über den die Nachrichten
-laufen. Standardmäßig ist das `wss://relay.getalby.com`. Fällt der aus, kann LNbits nicht zahlen, auch wenn
-beide Dienste laufen.
+Alby Hub and LNbits talk via **NWC**. For this both need a Nostr relay that carries the messages. By default
+that is `wss://relay.getalby.com`. If it fails, LNbits cannot pay, even though both services are running.
 
-Ein **eigener Relay nur für `127.0.0.1`** vermeidet das. Er ist von außen nicht erreichbar (kein Spam, kein
-Caddy, keine Angriffsfläche) und braucht keinen Umweg über das Internet. Fällt der Server aus, ist ohnehin
-alles weg.
+Your **own relay just for `127.0.0.1`** avoids this. It cannot be reached from outside (no spam, no Caddy, no
+attack surface) and needs no detour through the internet. If the server fails, everything is gone anyway.
 
-Wie die Software damit umgeht:
+How the software handles this:
 
-- Alby Hub nimmt in der Variable `RELAY` **mehrere Relays, durch Komma getrennt**. Standard ist
+- Alby Hub accepts **several relays, separated by commas** in the variable `RELAY`. The default is
   `wss://relay.getalby.com,wss://relay2.getalby.com`.
-- Alby Hub hört auf **allen** eingetragenen Relays und antwortet auf allen.
-- In neu erzeugte NWC-Verbindungen schreibt es **alle** Relays als `relay=`-Parameter. Apps nehmen meist nur
-  das **erste**.
-- LNbits liest aus der NWC-Adresse **nur das erste `relay=`**. Eine automatische Umschaltung gibt es dort nicht.
+- Alby Hub listens on **all** configured relays and answers on all of them.
+- In newly created NWC connections it writes **all** relays as `relay=` parameters. Apps usually only take the
+  **first** one.
+- LNbits reads **only the first `relay=`** from the NWC address. There is no automatic failover.
 
-| Wer | Relay |
+| Who | Relay |
 |---|---|
-| Alby Hub (hört und antwortet) | beide: die offiziellen **und** der lokale |
-| externe Apps (Handy und so weiter) | der offizielle, er steht an erster Stelle in `RELAY` |
-| **LNbits** | der **lokale Relay** als Standard |
-| LNbits im Störfall | `relay=` in der NWC-Adresse von Hand auf den offiziellen ändern |
+| Alby Hub (listens and answers) | both: the official ones **and** the local one |
+| external apps (phone and so on) | the official one, it comes first in `RELAY` |
+| **LNbits** | the **local relay** as default |
+| LNbits when there is a problem | change `relay=` in the NWC address by hand to the official one |
 
-## Bauen
+## Build
 
-Als Software dient **strfry**, ein kleiner, schneller Relay. Du baust ihn aus dem Quelltext. Pakete
-installierst du als `__ADMIN_USER__`:
+The software is **strfry**, a small, fast relay. You build it from source. Install the packages as
+`__ADMIN_USER__`:
 
 ```bash
 sudo apt install -y git g++ make libssl-dev zlib1g-dev liblmdb-dev libflatbuffers-dev \
   libsecp256k1-dev libzstd-dev libyaml-perl libtemplate-perl libregexp-grammars-perl
 ```
 
-Der Compiler braucht viel Arbeitsspeicher. Dafür muss die Swap-Datei aus dem Kapitel
-[Swap und Tastaturlayout](/server/swap-keyboard/) eingerichtet sein. Prüfen (bei `Swap` muss `2,0Gi` stehen):
+The compiler needs a lot of memory. For this the swap file from the chapter
+[Swap and keyboard layout](/server/swap-keyboard/) must be set up. Check (`Swap` must show `2.0Gi`):
 
 ```bash
 free -h
@@ -50,7 +48,7 @@ free -h
 sudo -u urelay -H bash -c 'cd ~ && exec bash'
 ```
 
-`make -j1` baut mit einem Compiler gleichzeitig, das braucht am wenigsten Speicher:
+`make -j1` builds with one compiler at a time, which needs the least memory:
 
 ```bash
 cd ~
@@ -63,18 +61,17 @@ make -j1
 ls -la strfry
 ```
 
-Das dauert einige Minuten. Die Ausgabe besteht aus vielen Compiler-Aufrufen, das sind keine Fehler. Ein
-Problem erkennst du an `Killed`, `error:` oder `Error 1`. Am Ende zeigt `ls -la strfry` die fertige Datei
-(rund 150 MB).
+This takes a few minutes. The output consists of many compiler calls, those are not errors. You recognize a
+problem by `Killed`, `error:` or `Error 1`. At the end `ls -la strfry` shows the finished file (about 150 MB).
 
 :::note
-Bricht der Build mit `Killed signal terminated program cc1plus` ab, fehlt Arbeitsspeicher. Prüfe den Swap. Du
-musst nicht von vorn beginnen: Wiederhole nur `cd ~/strfry`, `make -j1` und `ls -la strfry`.
+If the build aborts with `Killed signal terminated program cc1plus`, memory is missing. Check the swap. You do
+not have to start over: just repeat `cd ~/strfry`, `make -j1` and `ls -la strfry`.
 :::
 
-## Konfiguration
+## Configuration
 
-Noch in der Shell von `urelay`:
+Still in the shell of `urelay`:
 
 ```bash
 cp ~/strfry/strfry.conf ~/strfry.conf
@@ -82,20 +79,20 @@ mkdir -p ~/strfry-db
 nano ~/strfry.conf
 ```
 
-Suche mit **Strg+W** nach `db =` und setze den absoluten Pfad:
+Search for `db =` with **Ctrl+W** and set the absolute path:
 
 ```ini
 db = "/home/urelay/strfry-db/"
 ```
 
-Bei `relay { ... }` steht schon alles richtig (`bind = "127.0.0.1"` und `port = 7777`). Prüfe es, ändere aber
-nichts. Beende mit **Strg+X** und speichere mit **Y** und Enter. Danach:
+Under `relay { ... }` everything is already correct (`bind = "127.0.0.1"` and `port = 7777`). Check it, but
+change nothing. Exit with **Ctrl+X** and save with **Y** and Enter. Then:
 
 ```bash
 exit
 ```
 
-## Als Dienst einrichten
+## Set up as a service
 
 ```bash
 sudo nano /etc/systemd/system/relay.service
@@ -103,7 +100,7 @@ sudo nano /etc/systemd/system/relay.service
 
 ```ini title="/etc/systemd/system/relay.service"
 [Unit]
-Description=Lokaler NWC-Relay (strfry)
+Description=Local NWC relay (strfry)
 After=network.target
 
 [Service]
@@ -133,34 +130,34 @@ UMask=0077
 WantedBy=multi-user.target
 ```
 
-`LimitNOFILE` braucht strfry, weil es beim Start viele Dateien öffnen darf (`nofiles` in der Konfiguration).
-Fehlt es, bricht strfry mit einer Meldung zu `nofiles` ab.
+strfry needs `LimitNOFILE` because it may open many files at startup (`nofiles` in the configuration). If it is
+missing, strfry aborts with a message about `nofiles`.
 
-Die Zeilen `NoNewPrivileges` bis `UMask` sind die **Sandbox**, dieselbe wie bei phoenixd, Alby Hub und LNbits.
-Startet das Relay damit nicht, schau mit `sudo journalctl -u relay -n 50 --no-pager` nach dem Grund und lockere
-zuerst `CapabilityBoundingSet=` und `AmbientCapabilities=`.
+The lines from `NoNewPrivileges` to `UMask` are the **sandbox**, the same as for phoenixd, Alby Hub and LNbits.
+If the relay does not start with it, look up the reason with `sudo journalctl -u relay -n 50 --no-pager` and
+loosen `CapabilityBoundingSet=` and `AmbientCapabilities=` first.
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now relay
 ```
 
-### Prüfen
+### Check
 
 ```bash
 sudo systemctl status relay --no-pager
 sudo ss -tlnp | grep 7777
 ```
 
-Es muss `127.0.0.1:7777` erscheinen, nicht `0.0.0.0`.
+`127.0.0.1:7777` must appear, not `0.0.0.0`.
 
-## Alby Hub auf den lokalen Relay einstellen
+## Point Alby Hub to the local relay
 
 ```bash
 sudo -u ualbyhub nano /home/ualbyhub/albyhub.env
 ```
 
-Ergänze die Zeile, die offiziellen Relays zuerst, den lokalen zuletzt:
+Add the line, the official relays first, the local one last:
 
 ```ini
 RELAY=wss://relay.getalby.com,wss://relay2.getalby.com,ws://127.0.0.1:7777
@@ -170,26 +167,26 @@ RELAY=wss://relay.getalby.com,wss://relay2.getalby.com,ws://127.0.0.1:7777
 sudo systemctl restart albyhub
 ```
 
-Danach prüfen:
+Then check:
 
 ```bash
 sudo journalctl -u albyhub -n 100 --no-pager | grep -i relay
 ```
 
-Die Zeile `Starting Alby Hub` muss bei `relay_urls` alle drei Relays zeigen, der lokale zuletzt:
+The line `Starting Alby Hub` must show all three relays under `relay_urls`, the local one last:
 
 ```text
 "relay_urls":["wss://relay.getalby.com","wss://relay2.getalby.com","ws://127.0.0.1:7777"]
 ```
 
-Das heißt nur, dass sie **eingetragen** sind. Ob Alby Hub den lokalen Relay wirklich erreicht, zeigt die
-Verbindung zu Port 7777. Es muss eine Zeile mit `ESTAB` stehen, in der `albyhub` und `strfry` vorkommen:
+That only means they are **configured**. Whether Alby Hub really reaches the local relay is shown by the
+connection to port 7777. There must be a line with `ESTAB` containing `albyhub` and `strfry`:
 
 ```bash
 sudo ss -tnp | grep 7777
 ```
 
-Fehlt der lokale Relay bei `relay_urls`, steht `RELAY` nicht richtig in `albyhub.env` (Tippfehler oder
-Leerzeichen um das `=`).
+If the local relay is missing from `relay_urls`, `RELAY` is not entered correctly in `albyhub.env` (typo or
+spaces around the `=`).
 
-Weiter mit [LNbits](/services/lnbits/).
+Continue with [LNbits](/services/lnbits/).

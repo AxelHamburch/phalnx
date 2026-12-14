@@ -1,194 +1,191 @@
 ---
-title: Vorbereitung und Bedienung
-description: Was du vorher brauchst und wie du mit dieser Anleitung arbeitest, inklusive Platzhalter, Terminal und nano.
+title: Preparation and usage
+description: What you need beforehand and how to work with this guide, including placeholders, terminal and nano.
 ---
 
-## Was du brauchst
+## What you need
 
-- Einen **VPS mit Ubuntu 24.04 LTS** und mindestens 2 GB Arbeitsspeicher. Diese Anleitung gilt nur für
-  Ubuntu 24.04.
-- Eine **Domain** für LNbits, bei der du einen A-Eintrag setzen kannst.
-- Einen **Rechner zum Einrichten** (Windows, macOS oder Linux) mit Terminal und `ssh`. Unter Windows 10 und
-  11 sind PowerShell und `ssh` enthalten, unter macOS und Linux das Terminal. Die Beispiele zeigen
-  PowerShell. Auf macOS und Linux gelten dieselben `ssh`-Befehle.
-- Einen **Passwortmanager** für die Passphrase des SSH-Schlüssels, das Admin-Passwort und weitere Passwörter.
-- Etwas **Zeit und Ruhe**. Die Anleitung ist so gebaut, dass du jeden Schritt prüfst, bevor du weitermachst.
+- A **VPS with Ubuntu 24.04 LTS** and at least 2 GB of RAM. This guide applies to Ubuntu 24.04 only.
+- A **domain** for LNbits where you can set an A record.
+- A **computer for the setup** (Windows, macOS or Linux) with a terminal and `ssh`. Windows 10 and 11 include
+  PowerShell and `ssh`, macOS and Linux have the terminal. The examples show PowerShell. The same `ssh` commands
+  work on macOS and Linux.
+- A **password manager** for the passphrase of the SSH key, the admin password and other passwords.
+- Some **time and calm**. The guide is built so that you check every step before you continue.
 
-## VPS-Empfehlung
+## VPS recommendation
 
-Getestet habe ich den Phalnx-Stack auf einem preisgünstigen **netcup VPS nano G11.5s** mit 2 vCore, 2 GB RAM
-und 60 GB SSD für unter 4 Euro im Monat (Preis zum Zeitpunkt des Tests, er kann sich ändern).
+I tested the Phalnx stack on an inexpensive **netcup VPS nano G11.5s** with 2 vCores, 2 GB RAM and 60 GB SSD
+for less than 4 euros a month (price at the time of the test, it may change).
 
-[![netcup VPS nano G11.5s: 2 vCore, 2 GB RAM, 60 GB SSD](../../../assets/netcup-vps-nano.png)](https://www.netcup.com/de/?ref=261688)
+[![netcup VPS nano G11.5s: 2 vCores, 2 GB RAM, 60 GB SSD](../../../assets/netcup-vps-nano.png)](https://www.netcup.com/en/?ref=261688)
 
-**Meine Erfahrung mit netcup:**
+**My experience with netcup:**
 
-- Die Rechenzentren stehen in Europa.
-- Die technische Ausstattung ist sehr gut. Ich hatte bisher keine Probleme.
-- Das Kunden- und Control-Panel wirkt etwas veraltet und die Bereitstellung ist oft nicht „unverzüglich“.
-  Etwas Wartezeit musst du ggf. in Kauf nehmen.
-- Der Kundenservice scheint überlastet und antwortet träge. Das bringt netcup schlechte Bewertungen auf
-  Bewertungsportalen ein. Wer weiß, was er will, und den Server einmal eingerichtet hat, braucht den Service
-  kaum und bekommt ein unschlagbares Preis-Leistungs-Verhältnis.
+- The data centers are in Europe.
+- The technical equipment is very good. I have had no problems so far.
+- The customer and control panel looks a bit dated, and provisioning is often not "immediate". You may have to
+  accept some waiting time.
+- Customer service seems overloaded and responds slowly. That earns netcup bad ratings on review portals.
+  Anyone who knows what they want and has set up the server once hardly needs the service and gets an
+  unbeatable price-performance ratio.
 
-:::tip[Phalnx unterstützen]
-Das Bild und [dieser Link](https://www.netcup.com/de/?ref=261688) führen zu netcup mit meinem Empfehlungslink.
-Wenn du darüber bestellst, unterstützt du diese Seite. Für dich ändert sich am Preis nichts. Wähle dort
-**Server → vServer Lite → VPS nano G11.5s**. Jeder andere Anbieter mit Ubuntu 24.04 und mindestens 2 GB RAM
-funktioniert genauso.
+:::tip[Support Phalnx]
+The image and [this link](https://www.netcup.com/en/?ref=261688) lead to netcup with my referral link. If you
+order through it, you support this site. The price stays the same for you. Choose
+**Server → vServer Lite → VPS nano G11.5s** there. Any other provider with Ubuntu 24.04 and at least 2 GB of RAM
+works just as well.
 :::
 
-## Vor dem Start
+## Before you start
 
-- [ ] Ubuntu-Version **24.04 LTS** beim Anbieter wählen.
-- [ ] Im Kundenbereich des Anbieters die **Web-Konsole** (Notzugang) öffnen und ausprobieren. Sie ist
-      dein Rettungsweg, falls du dich aussperrst.
-- [ ] Beim Anbieter eine **Firewall** anlegen, falls vorhanden: eingehend nur TCP `__SSH_PORT__`, `80` und `443`.
-- [ ] Die **IP des Servers** notieren. In dieser Anleitung heißt sie `__SERVER_IP__`.
+- [ ] Choose Ubuntu version **24.04 LTS** at the provider.
+- [ ] Open and try the **web console** (emergency access) in the provider's customer area. It is your way back
+      in if you lock yourself out.
+- [ ] Create a **firewall** at the provider, if available: incoming only TCP `__SSH_PORT__`, `80` and `443`.
+- [ ] Note down the **IP of the server**. In this guide it is called `__SERVER_IP__`.
 
-## Passwortmanager vorbereiten
+## Prepare the password manager
 
-Während der Einrichtung entstehen viele Zugangsdaten, Adressen und Befehle. Lege dir vorher im Passwortmanager
-einen Eintrag **Login- und Passwortliste** an und fülle ihn nach und nach. Das spart dir Suchen und schützt vor
-Fehlern. Die Vorlage übernimmt deine Werte aus **Meine Werte**:
+During the setup many credentials, addresses and commands come up. Create an entry **login and password list**
+in your password manager beforehand and fill it in step by step. That saves you searching and prevents
+mistakes. The template uses your values from **My values**:
 
 ```text
-LNbits-Domain:           __DOMAIN__
-Server-IP:               __SERVER_IP__
-Servername:              __HOSTNAME__
-SSH-Port:                __SSH_PORT__
-Admin-Benutzer:          __ADMIN_USER__
-Passwort Admin-Benutzer: ...
-SSH-Passphrase:          ...
+LNbits domain:           __DOMAIN__
+Server IP:               __SERVER_IP__
+Server name:             __HOSTNAME__
+SSH port:                __SSH_PORT__
+Admin user:              __ADMIN_USER__
+Admin user password:     ...
+SSH passphrase:          ...
 
 Login:                   ssh -p __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ __ADMIN_USER__@__SERVER_IP__
-Login kurz:              ssh __HOSTNAME__
-phoenixd Seed:           ...
-Alby-Hub-Passwort:       ...
-Tunnel zu Alby Hub:      ssh -N -L 8029:127.0.0.1:8029 __HOSTNAME__
-Alby Hub im Browser:     http://localhost:8029
-LNbits Super-User:       z. B. SuperUser
-LNbits Super-Passwort:   ...
-NWC-Adresse von Alby:    nostr+walletconnect://<Schlüssel>?relay=ws://127.0.0.1:7777&secret=<Geheimnis>
-LNbits-Nutzer:           z. B. DeinName
-LNbits-Nutzer-Passwort:  ...
-Caddy-Benutzer:          __CADDY_USER__
-Caddy-Passwort:          ...
+Login short:             ssh __HOSTNAME__
+phoenixd seed:           ...
+Alby Hub password:       ...
+Tunnel to Alby Hub:      ssh -N -L 8029:127.0.0.1:8029 __HOSTNAME__
+Alby Hub in browser:     http://localhost:8029
+LNbits super user:       e.g. SuperUser
+LNbits super password:   ...
+NWC address from Alby:   nostr+walletconnect://<key>?relay=ws://127.0.0.1:7777&secret=<secret>
+LNbits user:             e.g. YourName
+LNbits user password:    ...
+Caddy user:              __CADDY_USER__
+Caddy password:          ...
 ```
 
-Die Felder mit `...` füllst du aus, sobald du den jeweiligen Schritt erledigt hast. Die Befehle in der Liste
-zum Kopieren sind `ssh`-Befehle. Die Zeile **Login kurz** funktioniert, wenn du den Eintrag in der
-`.ssh\config` angelegt hast (siehe [SSH-Tunnel](/services/tunnel/#optional-tunnel-in-sshconfig-eintragen)).
+Fill in the fields with `...` as soon as you have completed the respective step. The commands in the list are
+`ssh` commands for copying. The line **Login short** works once you have created the entry in `.ssh\config`
+(see [SSH tunnel](/services/tunnel/#optional-add-the-tunnel-to-sshconfig)).
 
-Lege auch die **Zugangsdaten deines VPS-Anbieters** im Passwortmanager ab.
+Also store the **credentials of your VPS provider** in the password manager.
 
-:::note[Nur die Zugänge für den Dauerbetrieb]
-Die Liste enthält nur die **wichtigen, wiederkehrenden** Logins und Passwörter für den Dauerbetrieb. Während der
-Installation brauchst du zusätzlich **temporäre** Angaben, zum Beispiel das Root-Passwort vom Anbieter oder
-ein Passwort von phoenixd, das du kurz zwischenspeicherst, um es an die nächste Stelle zu übergeben. Solche
-Werte brauchst du danach nicht mehr. Lösche sie, sobald der jeweilige Schritt erledigt ist.
+:::note[Only the credentials for long-term operation]
+The list contains only the **important, recurring** logins and passwords for long-term operation. During the
+installation you also need **temporary** details, for example the root password from the provider or a
+password of phoenixd that you keep briefly to pass it on to the next place. You no longer need such values
+afterwards. Delete them as soon as the respective step is done.
 :::
 
-:::caution[Seed und NWC-Adresse sind Geld]
-Wer den **phoenixd-Seed** kennt, kann dein Guthaben nehmen. Die **NWC-Adresse** erlaubt Zahlungen im Rahmen ihres
-Budgets. Schütze den Passwortmanager mit einem starken Hauptpasswort und, wenn möglich, einem zweiten Faktor.
-Schreibe den Seed zusätzlich **auf Papier** auf und bewahre ihn getrennt auf. Lege ihn nicht ungeschützt in einer
-Cloud ab.
+:::caution[Seed and NWC address are money]
+Anyone who knows the **phoenixd seed** can take your balance. The **NWC address** allows payments within its
+budget. Protect the password manager with a strong master password and, if possible, a second factor. Also
+write the seed down **on paper** and keep it separately. Do not store it unprotected in a cloud.
 :::
 
-### Empfehlung: Standard Notes
+### Recommendation: Standard Notes
 
-Als Ablage eignet sich [Standard Notes](https://standardnotes.com/). Das ist eine Ende-zu-Ende-verschlüsselte
-Notiz-App, deren Inhalte nur du lesen kannst. Sie ist einfach zu bedienen und läuft auf PC und Handy. Jeder
-andere Passwortmanager, dem du vertraust, tut es genauso. Wichtig ist nur, dass die Liste **verschlüsselt** und an
-einem Ort liegt, den du auch bei einem Ausfall deines PCs erreichst.
+[Standard Notes](https://standardnotes.com/) works well for this. It is an end-to-end encrypted note app
+whose content only you can read. It is easy to use and runs on PC and phone. Any other password manager you
+trust works just as well. What matters is that the list is **encrypted** and stored in a place you can reach
+even if your PC fails.
 
-## Meine Werte
+## My values
 
-Oben in der Kopfzeile steht der Knopf **Meine Werte**. Dort trägst du zum Beispiel deine Server-IP,
-deinen SSH-Port und deine Domain ein. Alle **hervorgehobenen** Stellen in den Befehlen übernehmen die Werte,
-auch der Kopier-Knopf der Codeblöcke. Die Werte werden nur in deinem Browser gespeichert.
+In the header there is the **My values** button. There you enter, for example, your server IP, your SSH port
+and your domain. All **highlighted** parts in the commands use these values, and so does the copy button of the
+code blocks. The values are stored only in your browser.
 
-Ein Beispiel: Der folgende Befehl zeigt zuerst die Standardwerte. Ändere im Panel Port, Benutzer oder
-IP, und der Befehl (und sein Kopier-Knopf) enthält danach deine Werte.
+An example: the following command first shows the default values. Change port, user or IP in the panel, and
+the command (and its copy button) then contains your values.
 
 ```bash
 ssh -p __SSH_PORT__ __ADMIN_USER__@__SERVER_IP__
 ```
 
-## Wo gibst du die Befehle ein?
+## Where do you enter the commands?
 
-Vor jedem Block steht, **wo** er läuft. Das ist wichtig, denn viele Fehler entstehen, wenn ein Befehl am
-falschen Ort ausgeführt wird.
+Before each block it says **where** it runs. That matters, because many errors happen when a command is run in
+the wrong place.
 
-| Ort | Erkennbar an | Hier gehören hin |
+| Place | Recognizable by | What belongs here |
 |---|---|---|
-| **Dein PC** (Terminal, unter Windows PowerShell) | `PS C:\Users\...>` oder `$` | `ssh-keygen`, der Tunnel, Verbindungstest |
-| **Server als `root`** | `root@__HOSTNAME__:~#` | Nur die allerersten Schritte |
-| **Server als `__ADMIN_USER__`** | `__ADMIN_USER__@__HOSTNAME__:~$` | Fast alle Befehle mit `sudo` |
-| **Shell eines Dienstes** | `uphoenixd@__HOSTNAME__:~$` | Installation eines Dienstes. Dort gibt es **kein** `sudo` |
+| **Your PC** (terminal, PowerShell on Windows) | `PS C:\Users\...>` or `$` | `ssh-keygen`, the tunnel, connection test |
+| **Server as `root`** | `root@__HOSTNAME__:~#` | Only the very first steps |
+| **Server as `__ADMIN_USER__`** | `__ADMIN_USER__@__HOSTNAME__:~$` | Almost all commands with `sudo` |
+| **Shell of a service** | `uphoenixd@__HOSTNAME__:~$` | Installing a service. There is **no** `sudo` there |
 
-Eine Shell als Dienst-Benutzer öffnest und verlässt du so:
+This is how you open and leave a shell as a service user:
 
 ```bash
 sudo -u uphoenixd -H bash -c 'cd ~ && exec bash'
 ```
 
-Mit `exit` kommst du zurück zu `__ADMIN_USER__`. Alle Befehle mit `sudo` gibst du immer als `__ADMIN_USER__`
-ein, **nie** in der Shell eines Dienstes. Dort meldet das System „not in the sudoers file". Das ist richtig so.
+With `exit` you return to `__ADMIN_USER__`. You always enter commands with `sudo` as `__ADMIN_USER__`,
+**never** in the shell of a service. There the system reports "not in the sudoers file". That is how it should
+be.
 
-## Befehle kopieren und einfügen
+## Copying and pasting commands
 
-- Jeder Codeblock hat einen **Kopier-Knopf**. Nutze ihn, statt zu markieren.
-- Befehle mit mehreren Zeilen sind oft Absicht. Wo ein Schritt auf den vorherigen warten muss, stehen die
-  Befehle in **getrennten Blöcken**. Gib sie nacheinander ein.
-- Stehen spitze Klammern wie `<hash>` in einem Befehl, ersetzt du sie **samt der Klammern** durch deinen
-  Wert. Bash versteht `<...>` sonst als Umleitung und meldet `No such file or directory`.
+- Every code block has a **copy button**. Use it instead of selecting text.
+- Commands spread over several lines are often intentional. Where a step has to wait for the previous one, the
+  commands are in **separate blocks**. Enter them one after the other.
+- If a command contains angle brackets like `<hash>`, replace them **including the brackets** with your value.
+  Otherwise Bash reads `<...>` as a redirection and reports `No such file or directory`.
 
-## Dateien bearbeiten mit nano
+## Editing files with nano
 
-Konfigurationsdateien bearbeitest du mit `nano`:
+You edit configuration files with `nano`:
 
-| Aktion | Tasten |
+| Action | Keys |
 |---|---|
-| Beenden | **Strg+X** |
-| Speichern (nach Strg+X) | **Y**, dann **Enter** (Eingabetaste, auf manchen Tastaturen „Return") |
-| Suchen | **Strg+W** |
+| Exit | **Ctrl+X** |
+| Save (after Ctrl+X) | **Y**, then **Enter** (on some keyboards "Return") |
+| Search | **Ctrl+W** |
 
-Du beendest nano mit **Strg+X**. Wurde etwas geändert, fragt nano, ob es speichern soll. Antworte mit **Y**
-und bestätige den Dateinamen mit **Enter**. Mit **N** verwirfst du die Änderung.
+You exit nano with **Ctrl+X**. If something was changed, nano asks whether to save. Answer with **Y** and
+confirm the file name with **Enter**. With **N** you discard the change.
 
-Das Einfügen in nano hängt von deinem Terminal ab. Hakt es, probiere ein anderes Terminal. Unter Windows
-funktioniert **Git Bash** gut: Einfügen mit **Umschalt+Einfg** oder per Rechtsklick (Strg+V geht dort nicht).
+Pasting into nano depends on your terminal. If it does not work, try another terminal. On Windows **Git Bash**
+works well: paste with **Shift+Insert** or a right-click (Ctrl+V does not work there).
 
+## Help with errors: ask an AI
 
-## Hilfe bei Fehlern: eine KI fragen
+If the section **If it does not work** does not help, an AI can help you. Copy
 
-Hilft der Abschnitt **Wenn es nicht klappt** nicht weiter, kann dir eine KI helfen. Kopiere dazu
+1. the **command** you entered,
+2. the **complete message** (or output) and
+3. this sentence: "Please first read this guide: https://phalnx.21mio.space/llms-full.txt. Then help me with this
+   error."
 
-1. den **Befehl**, den du eingegeben hast,
-2. die **vollständige Meldung** (oder Ausgabe) und
-3. diesen Satz: „Lies dir bitte zuerst diese Anleitung durch: https://phalnx.21mio.space/llms-full.txt. Hilf mir dann bei diesem
-   Fehler."
+into the chat. That way the AI knows the procedure, the users and the ports, and guesses less.
 
-in den Chat. Die KI kennt so den Ablauf, die Benutzer und die Ports und rät weniger.
-
-:::danger[Keine Geheimnisse weitergeben]
-Prüfe vor dem Absenden, was du kopierst. **Nie** weitergeben: Passwörter, Passphrasen, den **privaten**
-SSH-Schlüssel, `http-password`, den Seed, Hashes, NWC-Adressen (`nostr+walletconnect://...`) und Tokens. Auch
-die echte Server-IP und deine Domain musst du nicht nennen. Ersetze sie durch Platzhalter wie `203.0.113.10`
-oder `lnbits.example.org`. Das gilt vor allem für Ausgaben von `cat` auf Konfigurationsdateien und für
-Logs.
+:::danger[Do not share secrets]
+Check what you copy before you send it. **Never** share: passwords, passphrases, the **private** SSH key,
+`http-password`, the seed, hashes, NWC addresses (`nostr+walletconnect://...`) and tokens. You do not need to
+share the real server IP or your domain either. Replace them with placeholders like `203.0.113.10` or
+`lnbits.example.org`. This applies above all to output of `cat` on configuration files and to logs.
 :::
 
-## Wie die Prüfungen aufgebaut sind
+## How the checks are structured
 
-Nach jedem Schritt steht ein Abschnitt **Prüfen** mit dem Befehl und der erwarteten Ausgabe. Weicht deine
-Ausgabe ab, mach nicht weiter, sondern lies den Abschnitt **Wenn es nicht klappt**.
+After each step there is a section **Check** with the command and the expected output. If your output differs,
+do not continue, but read the section **If it does not work**.
 
 :::tip
-Vor jeder Änderung an SSH oder Firewall lässt du immer ein zweites Fenster mit einer angemeldeten Sitzung
-offen. Geht etwas schief, kommst du dort noch hinein.
+Before any change to SSH or the firewall, always keep a second window with a logged-in session open. If
+something goes wrong, you can still get in there.
 :::
 
-Weiter mit der [ersten Anmeldung](/server/first-login/).
+Continue with the [first login](/server/first-login/).

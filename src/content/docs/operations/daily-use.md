@@ -1,337 +1,333 @@
 ---
-title: Alltag
-description: Die Befehle für den laufenden Betrieb auf einen Blick, von der Anmeldung über Status und Logs bis zur Änderung an Caddy.
+title: Daily use
+description: The commands for day-to-day operation at a glance, from logging in through status and logs to changing Caddy.
 ---
 
-Diese Seite ist zum Nachschlagen gedacht. Hier stehen die Befehle, die du im Betrieb immer wieder brauchst und
-schnell vergisst.
+This page is meant for looking things up. It holds the commands you need again and again in operation and
+quickly forget.
 
-- [Auf den Server kommen](#auf-den-server-kommen)
-- [Alby Hub über den Tunnel](#alby-hub-über-den-tunnel)
-- [Schnellcheck: Läuft alles?](#schnellcheck-läuft-alles)
-- [Dienste steuern](#dienste-steuern)
-- [Logs ansehen](#logs-ansehen)
-- [Caddy ändern](#caddy-ändern)
-- [SSH-Anmeldungen und Sperren](#ssh-anmeldungen-und-sperren)
-- [Zustand des Servers](#zustand-des-servers)
-- [Regelmäßig](#regelmäßig)
+- [Getting onto the server](#getting-onto-the-server)
+- [Alby Hub through the tunnel](#alby-hub-through-the-tunnel)
+- [Quick check: is everything running?](#quick-check-is-everything-running)
+- [Controlling services](#controlling-services)
+- [Viewing logs](#viewing-logs)
+- [Changing Caddy](#changing-caddy)
+- [SSH logins and bans](#ssh-logins-and-bans)
+- [State of the server](#state-of-the-server)
+- [Regularly](#regularly)
 - [Snapshots](#snapshots)
-- [Beim Ändern von SSH oder Firewall](#beim-ändern-von-ssh-oder-firewall)
+- [When changing SSH or the firewall](#when-changing-ssh-or-the-firewall)
 
-## Auf den Server kommen
+## Getting onto the server
 
-Mit dem Kurznamen aus der Datei `.ssh\config` (siehe [Kurzname auf dem PC](/server/ssh-hardening/#praktisch-kurzname-auf-dem-pc)):
+With the short name from the `.ssh\config` file (see [Short name on your PC](/server/ssh-hardening/#handy-a-short-name-on-your-pc)):
 
 ```powershell
 ssh __HOSTNAME__
 ```
 
-Ohne Kurznamen, mit allen Angaben:
+Without the short name, with all details:
 
 ```powershell
 ssh -p __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ __ADMIN_USER__@__SERVER_IP__
 ```
 
-Geht beides nicht, kommst du über die **Web-Konsole** des Anbieters auf den Server, siehe
-[Ausgesperrt](/operations/emergency/#ausgesperrt-die-web-konsole).
+If neither works, you get onto the server through the provider's **web console**, see
+[Locked out](/operations/emergency/#locked-out-the-web-console).
 
-## Alby Hub über den Tunnel
+## Alby Hub through the tunnel
 
-Alby Hub ist von außen nicht erreichbar. Du öffnest es über einen SSH-Tunnel. Starte dafür in einem **eigenen
-Fenster** auf dem PC:
+Alby Hub cannot be reached from outside. You open it through an SSH tunnel. For that, start in a **separate
+window** on your PC:
 
 ```powershell
 ssh -N -L 8029:127.0.0.1:8029 __HOSTNAME__
 ```
 
-Das Fenster bleibt leer und muss offen bleiben. Solange es offen ist, erreichst du Alby Hub im Browser unter
+The window stays empty and must remain open. As long as it is open, you reach Alby Hub in the browser at
 `http://localhost:8029`.
 
-Mit **Strg+C** schließt du den Tunnel. Hast du die Tunnel als `LocalForward` in `.ssh\config` eingetragen, öffnet
-schon `ssh __HOSTNAME__` sie mit. Ein zweiter Tunnel meldet dann `Address already in use`. Mehr dazu im Kapitel
-[SSH-Tunnel](/services/tunnel/).
+**Ctrl+C** closes the tunnel. If you entered the tunnels as `LocalForward` in `.ssh\config`, `ssh __HOSTNAME__`
+already opens them. A second tunnel then reports `Address already in use`. More on this in the chapter
+[SSH tunnel](/services/tunnel/).
 
-## Schnellcheck: Läuft alles?
+## Quick check: is everything running?
 
 ```bash
 systemctl is-active phoenixd relay albyhub lnbits caddy fail2ban nft-local
 ```
 
-Siebenmal `active` heißt gut. Steht irgendwo `failed` oder `activating`, sieh dir diesen Dienst mit den Befehlen
-unten an.
+Seven times `active` means good. If `failed` or `activating` appears anywhere, look at that service with the
+commands below.
 
-**Fehler der letzten Stunde** in allen Diensten, je höchstens fünf Zeilen:
+**Errors of the last hour** in all services, at most five lines each:
 
 ```bash
 for d in phoenixd relay albyhub lnbits caddy; do echo "== $d =="; sudo journalctl -u $d --since "1 hour ago" --no-pager | grep -iE "error|fatal|panic" | grep -v " 404: " | tail -n 5; done
 ```
 
-Steht unter einem Dienst nichts, gab es keine Fehler. Der Befehl blendet Zeilen wie
-`ERROR | 404: /administrator/ 404: Not Found` aus. Die schreibt LNbits, wenn Bots über deine Domain nach
-Admin-Seiten anderer Systeme suchen (Joomla, Typo3 und andere). Das passiert jeder öffentlichen Domain und ist
-harmlos.
+If nothing appears under a service, there were no errors. The command hides lines like
+`ERROR | 404: /administrator/ 404: Not Found`. LNbits writes them when bots search your domain for admin pages
+of other systems (Joomla, Typo3 and others). This happens to every public domain and is harmless.
 
-## Dienste steuern
+## Controlling services
 
-| Dienst | Name für die Befehle |
+| Service | Name for the commands |
 |---|---|
 | phoenixd | `phoenixd` |
-| Lokaler Relay (strfry) | `relay` |
+| Local relay (strfry) | `relay` |
 | Alby Hub | `albyhub` |
 | LNbits | `lnbits` |
 | Caddy | `caddy` |
 | Fail2ban | `fail2ban` |
-| Port-Regeln | `nft-local` |
+| Port rules | `nft-local` |
 
-Setze den Namen statt `<Dienst>` ein:
+Insert the name instead of `<service>`:
 
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
-| Status | `sudo systemctl status <Dienst> --no-pager` |
-| Neu starten | `sudo systemctl restart <Dienst>` |
-| Stoppen | `sudo systemctl stop <Dienst>` |
-| Starten | `sudo systemctl start <Dienst>` |
-| Beim Booten starten | `sudo systemctl enable <Dienst>` |
-| Nach Änderung einer `.service`-Datei | `sudo systemctl daemon-reload`, danach neu starten |
+| Status | `sudo systemctl status <service> --no-pager` |
+| Restart | `sudo systemctl restart <service>` |
+| Stop | `sudo systemctl stop <service>` |
+| Start | `sudo systemctl start <service>` |
+| Start at boot | `sudo systemctl enable <service>` |
+| After changing a `.service` file | `sudo systemctl daemon-reload`, then restart |
 
-Gut zu wissen:
+Good to know:
 
-- Startest du alles von Hand, halte die Reihenfolge ein: `phoenixd`, `relay`, `albyhub`, `lnbits`.
-- LNbits wartet bei jedem Start 5 Sekunden. Der Befehl kehrt darum erst danach zurück.
-- Caddy änderst du mit `reload` statt `restart`, siehe [Caddy ändern](#caddy-ändern).
-- Die Port-Regeln lädst du nach einer Änderung mit `sudo systemctl reload nft-local` neu.
+- If you start everything by hand, keep the order: `phoenixd`, `relay`, `albyhub`, `lnbits`.
+- LNbits waits 5 seconds at every start. That is why the command only returns afterwards.
+- You change Caddy with `reload` instead of `restart`, see [Changing Caddy](#changing-caddy).
+- After a change, reload the port rules with `sudo systemctl reload nft-local`.
 
-## Logs ansehen
+## Viewing logs
 
-Die letzten 50 Zeilen eines Dienstes:
-
-```bash
-sudo journalctl -u <Dienst> -n 50 --no-pager
-```
-
-Live mitlesen, beenden mit **Strg+C**:
+The last 50 lines of a service:
 
 ```bash
-sudo journalctl -u <Dienst> -f
+sudo journalctl -u <service> -n 50 --no-pager
 ```
 
-Fehler seit dem letzten Start des Servers, aus allen Diensten:
+Follow live, stop with **Ctrl+C**:
+
+```bash
+sudo journalctl -u <service> -f
+```
+
+Errors since the last server start, from all services:
 
 ```bash
 sudo journalctl -p err -b --no-pager | tail -20
 ```
 
-### Einen Zeitraum ansehen
+### Looking at a time range
 
-Mit `--since` (von) und `--until` (bis) grenzt du das Log auf Datum und Uhrzeit ein. Ersetze die Beispielwerte
-durch deinen Zeitraum, das Format ist `JJJJ-MM-TT HH:MM`:
+With `--since` (from) and `--until` (to) you narrow the log down to date and time. Replace the example values
+with your range, the format is `YYYY-MM-DD HH:MM`:
 
 ```bash
-sudo journalctl -u <Dienst> --since "2026-12-14 18:00" --until "2026-12-14 19:30" --no-pager
+sudo journalctl -u <service> --since "2026-12-14 18:00" --until "2026-12-14 19:30" --no-pager
 ```
 
-Ohne `--until` geht es bis jetzt. Statt eines Datums verstehen beide auch Angaben wie `"today"`, `"yesterday"`,
-`"30 min ago"` oder `"2 hours ago"`. Ohne `-u <Dienst>` siehst du alle Dienste im selben Zeitraum. Das hilft, wenn
-du nicht weißt, woher ein Fehler kommt. Ist die Ausgabe lang, hänge `| tail -n 50` an oder lass `--no-pager` weg
-und blättere mit den Pfeiltasten (beenden mit `q`).
+Without `--until` it goes up to now. Instead of a date, both also understand values like `"today"`,
+`"yesterday"`, `"30 min ago"` or `"2 hours ago"`. Without `-u <service>` you see all services in the same time
+range. That helps when you do not know where an error comes from. If the output is long, append `| tail -n 50` or
+leave out `--no-pager` and scroll with the arrow keys (quit with `q`).
 
-### Die Systemzeit prüfen
+### Checking the system time
 
-Die Zeiten im Log und bei `--since` sind die **Ortszeit des Servers**. Welche das ist, zeigt:
+The times in the log and for `--since` are the **local time of the server**. Which one that is, shows:
 
 ```bash
 timedatectl
 ```
 
-Wichtig sind drei Zeilen: `Local time` ist die Uhrzeit des Servers, `Time zone` muss `__TIMEZONE__` zeigen und
-`System clock synchronized` muss `yes` sein. Stimmt die Zeitzone nicht, stellst du sie wie in
-[Erste Anmeldung](/server/first-login/) ein. Eine falsche Uhr macht nicht nur das Log unbrauchbar. Auch
-Zertifikate und Lightning brauchen die richtige Zeit.
+Three lines matter: `Local time` is the server's clock, `Time zone` must show `__TIMEZONE__` and
+`System clock synchronized` must be `yes`. If the time zone is wrong, set it as in
+[First login](/server/first-login/). A wrong clock does not only make the log useless. Certificates and
+Lightning also need the correct time.
 
-Je nach Dienst gibt es Besonderheiten:
+Depending on the service there are particularities:
 
-**phoenixd und LNbits:** Die Befehle oben genügen. Den Verlauf von LNbits über die Zeit zeigt das Kapitel
-[Updates durchführen](/operations/updates/#lnbits).
+**phoenixd and LNbits:** The commands above are enough. The chapter
+[Running updates](/operations/updates/#lnbits) shows the LNbits history over time.
 
-**Alby Hub:** Er schreibt für jede Anfrage der Oberfläche eine Zeile. Diese filterst du heraus:
+**Alby Hub:** It writes one line for every request from the interface. You filter them out:
 
 ```bash
 sudo journalctl -u albyhub -n 200 --no-pager | grep -v "handled API request" | tail -n 30
 ```
 
-**Relay:** Er schreibt für jede Verbindung eine Zeile. Sieh nur bei einem konkreten Problem hinein.
+**Relay:** It writes one line for every connection. Only look into it for a concrete problem.
 
-**Caddy:** Das Journal zeigt Start, Zertifikate und Fehler der Konfiguration:
+**Caddy:** The journal shows start, certificates and configuration errors:
 
 ```bash
 sudo journalctl -u caddy -n 50 --no-pager
 ```
 
-Die Zugriffe auf LNbits stehen in einer eigenen Datei. Dieser Befehl zeigt die letzten 20 als IP-Adresse,
-Methode, Adresse und Statuscode:
+The requests to LNbits are in a separate file. This command shows the last 20 as IP address, method, address and
+status code:
 
 ```bash
 sudo tail -n 20 /var/log/caddy/access.log | sed -E 's/.*"remote_ip":"([^"]*)".*"method":"([^"]*)".*"uri":"([^"]*)".*"status":([0-9]+).*/\1 \2 \3 \4/'
 ```
 
-**Fail2ban:** Sperren und Entsperrungen:
+**Fail2ban:** Bans and unbans:
 
 ```bash
 sudo tail -n 30 /var/log/fail2ban.log
 ```
 
-## Caddy ändern
+## Changing Caddy
 
-1. Sicherung anlegen:
+1. Create a backup:
 
    ```bash
    sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
    ```
 
-2. Bearbeiten, speichern mit Strg+X, Y, Enter:
+2. Edit, save with Ctrl+X, Y, Enter:
 
    ```bash
    sudo nano /etc/caddy/Caddyfile
    ```
 
-3. Prüfen. Der Befehl setzt für die Prüfung einen Wegwerf-Hash ein, deinen echten Hash brauchst du dafür nicht.
-   Am Ende muss `Valid configuration` stehen:
+3. Validate. The command inserts a throwaway hash for the check, you do not need your real hash for it. At the
+   end it must say `Valid configuration`:
 
    ```bash
    sudo -u caddy env LNBITS_ADMIN_HASH="$(caddy hash-password --plaintext test)" caddy validate --config /etc/caddy/Caddyfile
    ```
 
-4. Übernehmen, ohne dass die Seite kurz ausfällt:
+4. Apply, without the site going down briefly:
 
    ```bash
    sudo systemctl reload caddy
    ```
 
-   Keine Ausgabe heißt in Ordnung. Kommt `Job for caddy.service failed`, läuft die **alte** Konfiguration
-   weiter. Den Grund zeigt `sudo journalctl -u caddy -n 20 --no-pager`. Korrigiere die Datei oder hole die
-   Sicherung zurück mit `sudo cp /etc/caddy/Caddyfile.bak /etc/caddy/Caddyfile`.
+   No output means fine. If `Job for caddy.service failed` appears, the **old** configuration keeps running. The
+   reason is shown by `sudo journalctl -u caddy -n 20 --no-pager`. Fix the file or restore the backup with
+   `sudo cp /etc/caddy/Caddyfile.bak /etc/caddy/Caddyfile`.
 
-`reload` lädt nur das Caddyfile neu. Einen **Neustart** mit `sudo systemctl restart caddy` brauchst du nach einem
-Update von Caddy und nach einem neuen Passwort-Hash in `sudo systemctl edit caddy` (vorher
-`sudo systemctl daemon-reload`). Ist das Caddyfile beim Neustart fehlerhaft, startet Caddy nicht und LNbits ist
-offline. Prüfe darum vorher mit Schritt 3.
+`reload` only reloads the Caddyfile. You need a **restart** with `sudo systemctl restart caddy` after an update of
+Caddy and after a new password hash in `sudo systemctl edit caddy` (run `sudo systemctl daemon-reload` first). If
+the Caddyfile is faulty at the restart, Caddy does not start and LNbits is offline. So check with step 3 first.
 
-Die Warnung `Caddyfile input is not formatted` ist kein Fehler. Wer sie loswerden will:
+The warning `Caddyfile input is not formatted` is not an error. If you want to get rid of it:
 `sudo caddy fmt --overwrite /etc/caddy/Caddyfile`.
 
-## SSH-Anmeldungen und Sperren
+## SSH logins and bans
 
-**Wer hat sich angemeldet?** Das ist die wichtigste Frage. Jede Zeile ist eine erfolgreiche Anmeldung, auch jeder
-Tunnel. Unbekannte IP-Adressen sind ein Warnzeichen:
+**Who has logged in?** This is the most important question. Every line is a successful login, every tunnel too.
+Unknown IP addresses are a warning sign:
 
 ```bash
 sudo journalctl -u ssh --since "7 days ago" --no-pager | grep "Accepted"
 ```
 
-**Wie viele Angriffe gab es?** Fail2ban zählt fehlgeschlagene Versuche („Total failed") und Sperren („Total
-banned"):
+**How many attacks were there?** Fail2ban counts failed attempts ("Total failed") and bans ("Total banned"):
 
 ```bash
 sudo fail2ban-client status sshd
 ```
 
-**Die Versuche im Einzelnen**, vom letzten Tag:
+**The attempts in detail**, from the last day:
 
 ```bash
 sudo journalctl -u ssh --since "1 day ago" --no-pager | grep -E "Invalid user|preauth" | tail -n 20
 ```
 
-Weil Passwörter abgeschaltet sind, steht dort nie `Failed password`. Bots erscheinen als `Invalid user` oder mit
-`[preauth]`. Auf deinem eigenen SSH-Port kommen nur wenige an, eine kurze oder leere Ausgabe ist darum normal.
-Zeilen mit `banner exchange: … invalid format` stammen von Port-Scannern, die gar kein SSH sprechen. Sie sind
-harmlos.
+Because passwords are switched off, `Failed password` never appears there. Bots show up as `Invalid user` or with
+`[preauth]`. Only a few reach your own SSH port, so a short or empty output is normal. Lines with
+`banner exchange: … invalid format` come from port scanners that do not speak SSH at all. They are harmless.
 
-**Sperren verwalten:**
+**Managing bans:**
 
-| Aufgabe | Befehl |
+| Task | Command |
 |---|---|
-| Alle Jails anzeigen | `sudo fail2ban-client status` |
-| Eine IP für SSH entsperren | `sudo fail2ban-client set sshd unbanip <IP>` |
-| Eine IP für LNbits entsperren | `sudo fail2ban-client set lnbits-auth unbanip <IP>` (oder `lnbits-admin`) |
-| Alle Sperren aufheben | `sudo fail2ban-client unban --all` |
+| Show all jails | `sudo fail2ban-client status` |
+| Unban an IP for SSH | `sudo fail2ban-client set sshd unbanip <IP>` |
+| Unban an IP for LNbits | `sudo fail2ban-client set lnbits-auth unbanip <IP>` (or `lnbits-admin`) |
+| Lift all bans | `sudo fail2ban-client unban --all` |
 
-Mehr dazu in [Fail2ban für LNbits](/services/fail2ban-web/#entsperren-und-überwachen).
+More on this in [Fail2ban for LNbits](/services/fail2ban-web/#unban-and-monitor).
 
-## Zustand des Servers
+## State of the server
 
-| Frage | Befehl |
+| Question | Command |
 |---|---|
-| Ist die Festplatte voll? | `df -h /` |
-| Reicht der Arbeitsspeicher? | `free -h` |
-| Wie lange läuft der Server, wie hoch ist die Last? | `uptime` |
+| Is the disk full? | `df -h /` |
+| Is there enough memory? | `free -h` |
+| How long has the server been running, how high is the load? | `uptime` |
 
-### Welche Ports sind offen?
+### Which ports are open?
 
 ```bash
 sudo ss -tlnp
 ```
 
-Die Spalte **Local Address** zeigt, für wen ein Port offen ist:
+The **Local Address** column shows for whom a port is open:
 
-- **`0.0.0.0`, `*` oder `[::]`** vor dem Port heißt: offen für das Internet. Das dürfen nur dein SSH-Port
-  (`__SSH_PORT__`) sowie 80 und 443 von Caddy sein.
-- **`127.0.0.…`** heißt: nur vom Server selbst erreichbar. So muss es bei allen anderen sein:
+- **`0.0.0.0`, `*` or `[::]`** in front of the port means: open to the internet. Only your SSH port
+  (`__SSH_PORT__`) and Caddy's 80 and 443 may be like that.
+- **`127.0.0.…`** means: reachable only from the server itself. That is how it must be for all others:
 
-| Port | Dienst |
+| Port | Service |
 |---|---|
 | `127.0.0.1:5000` | LNbits |
 | `127.0.0.1:8029` | Alby Hub |
 | `127.0.0.1:9740` | phoenixd |
 | `127.0.0.1:7777` | Relay |
-| `127.0.0.53:53`, `127.0.0.54:53` | DNS von Ubuntu, gehört zum System |
+| `127.0.0.53:53`, `127.0.0.54:53` | Ubuntu's DNS, part of the system |
 
-Steht ein Dienst aus der Tabelle auf `0.0.0.0`, wäre er aus dem Internet erreichbar, sobald die Firewall eine
-Lücke hat. Prüfe dann seine Konfiguration.
+If a service from the table is on `0.0.0.0`, it would be reachable from the internet as soon as the firewall has a
+gap. Then check its configuration.
 
-### Wartet ein Neustart nach Updates?
+### Is a reboot pending after updates?
 
 ```bash
 ls /var/run/reboot-required
 ```
 
-`No such file or directory` ist die gute Antwort: Es wartet kein Neustart. Gibt es die Datei, startet die
-Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
+`No such file or directory` is the good answer: no reboot is pending. If the file exists, the automation reboots
+the server at `__REBOOT_TIME__`, see [Automatic updates](/server/auto-updates/).
 
-### Live beobachten mit htop
+### Watching live with htop
 
 ```bash
 htop
 ```
 
-Es zeigt laufend Prozessoren, Arbeitsspeicher, Swap und die Prozesse, die am
-meisten verbrauchen. Mit `F6` sortierst du (zum Beispiel nach `PERCENT_MEM`), mit `q` beendest du. Fehlt das
-Programm, installierst du es mit `sudo apt install -y htop`.
+It continuously shows processors, memory, swap and the processes using the most. With `F6` you sort (for
+example by `PERCENT_MEM`), with `q` you quit. If the program is missing, install it with
+`sudo apt install -y htop`.
 
-Wundere dich nicht, wenn LNbits oder phoenixd viele Male in der Liste stehen. Die grünen Zeilen sind **Threads**
-eines Prozesses, sie teilen sich denselben Speicher. Mit **Shift+H** blendest du sie aus, dann erscheint jedes
-Programm nur einmal. Mit **F5** schaltest du die Baumansicht ein. Dort siehst du zum Beispiel, dass LNbits aus zwei
-Prozessen besteht: einer Aufsicht, die bei Bedarf neu startet, und darunter dem eigentlichen Webserver.
+Do not be surprised if LNbits or phoenixd appear many times in the list. The green lines are **threads** of one
+process, they share the same memory. **Shift+H** hides them, then every program appears only once. **F5** turns
+on the tree view. There you see, for example, that LNbits consists of two processes: a supervisor that restarts
+it when needed, and below it the actual web server.
 
-## Regelmäßig
+## Regularly
 
-- **Ubuntu-Updates** laufen automatisch. Gelegentlich kontrollierst du, ob die Automatik arbeitet, siehe
-  [Updates durchführen](/operations/updates/#ubuntu-und-die-pakete).
-- **Neue Versionen** von phoenixd, Alby Hub, LNbits und Relay beobachten und nach Release-Hinweisen
-  aktualisieren.
-- **Nach größeren Änderungen:** die [Prüfliste](/operations/checklist/) wiederholen.
-- **Sperren ansehen:** `sudo fail2ban-client status sshd` und die Web-Jails. Siehe
-  [Fail2ban für LNbits](/services/fail2ban-web/).
-- **Vor einem Event** mit vielen Nutzern im selben WLAN: Nimm die IP des WLANs mit
-  `sudo fail2ban-client set lnbits-auth addignoreip <IP>` aus oder schalte die Login-Sperre mit
-  `sudo fail2ban-client stop lnbits-auth` ab. Danach wieder einschalten mit `sudo fail2ban-client reload`. Siehe
-  [Login-Sperre vorübergehend ausschalten](/services/fail2ban-web/#bei-einem-event-login-sperre-vorübergehend-ausschalten).
+- **Ubuntu updates** run automatically. Now and then check that the automation is working, see
+  [Running updates](/operations/updates/#ubuntu-and-the-packages).
+- **Watch for new versions** of phoenixd, Alby Hub, LNbits and the relay and update according to the release
+  notes.
+- **After major changes:** repeat the [checklist](/operations/checklist/).
+- **Look at the bans:** `sudo fail2ban-client status sshd` and the web jails. See
+  [Fail2ban for LNbits](/services/fail2ban-web/).
+- **Before an event** with many users on the same Wi-Fi: exempt the Wi-Fi's IP with
+  `sudo fail2ban-client set lnbits-auth addignoreip <IP>` or turn off the login lock with
+  `sudo fail2ban-client stop lnbits-auth`. Turn it back on afterwards with `sudo fail2ban-client reload`. See
+  [Temporarily turn off the login lock](/services/fail2ban-web/#at-an-event-temporarily-turn-off-the-login-lock).
 
 ## Snapshots
 
-Mache beim Anbieter einen **Snapshot** nach der Grundhärtung (vor der Installation der Dienste) und nach jeder
-größeren Änderung. Ein Snapshot enthält auch Geheimnisse. Bewahre ihn nicht ungeschützt auf.
+Take a **snapshot** at the provider after the basic hardening (before installing the services) and after every
+major change. A snapshot also contains secrets. Do not keep it unprotected.
 
-## Beim Ändern von SSH oder Firewall
+## When changing SSH or the firewall
 
-Lass vor jeder Änderung an SSH oder Firewall **ein zweites Fenster** mit einer angemeldeten Sitzung offen.
-Geht etwas schief, kommst du dort noch hinein. Zusätzlich bleibt dir die Web-Konsole des Anbieters.
+Before every change to SSH or the firewall, keep **a second window** with a logged-in session open. If something
+goes wrong, you can still get in there. In addition, the provider's web console remains available to you.

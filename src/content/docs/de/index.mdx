@@ -1,0 +1,63 @@
+---
+title: Phalnx
+description: Lightning-Server auf dem eigenen VPS. phoenixd, Alby Hub, LNbits und Caddy sicher einrichten, aufeinander abstimmen und betreiben.
+template: splash
+hero:
+  image:
+    file: ../../../assets/phalnx-logo.webp
+    alt: 'Phalnx: Schild mit Blitz, gehärteter Lightning-Stack'
+  tagline: Ein eigener Lightning-Server auf einem günstigen VPS. Flexibel, gehärtet und Schritt für Schritt nachvollziehbar.
+  actions:
+    - text: Los geht's
+      link: /de/start/security/
+      icon: right-arrow
+    - text: Überblick
+      link: /de/start/overview/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import AppCards from '../../../components/AppCards.astro';
+
+<p class="phalnx-quality">Prepared by humans · developed by AI · tested by humans</p>
+
+## Was du hier bekommst
+
+Diese Anleitung führt dich von einem leeren Ubuntu-Server zu einem laufenden System aus fünf Anwendungen,
+die jeweils für sich ausgetauscht werden können:
+
+<AppCards />
+
+Ein Klick auf eine Kachel erklärt, warum die Anwendung dabei ist und was sie bringt. Alles zusammen steht auf der
+Seite [Wozu welche Anwendung?](/de/start/applications/).
+
+## So ist die Anleitung aufgebaut
+
+<CardGrid>
+	<Card title="Einstieg" icon="information">
+		Sicherheitskonzept, Architektur und Vorbereitung. Hier steht, **warum** die Dinge so gebaut sind.
+	</Card>
+	<Card title="Teil A: Server-Grundlage" icon="laptop">
+		Anmeldung, SSH-Härtung, Firewall, Fail2ban, Updates und die getrennten Dienst-Benutzer.
+	</Card>
+	<Card title="Teil B: Dienste" icon="puzzle">
+		Tunnel, phoenixd, Alby Hub, Relay, LNbits, Caddy, Web-Schutz und Port-Regeln.
+	</Card>
+	<Card title="Teil C: Abnahme und Betrieb" icon="approve-check">
+		Neustart-Test, Prüfliste, Updates, Backups, Alltag und Notfall.
+	</Card>
+	<Card title="Teil D: Optional" icon="setting">
+		Telegram-Benachrichtigungen, nächtliches Backup, externe Sicherung und Wiederherstellung.
+	</Card>
+</CardGrid>
+
+## Meine Werte
+
+Oben in der Kopfzeile findest du den Knopf **Meine Werte**. Dort stellst du Server-IP, SSH-Port, Domain
+und weitere Angaben einmal ein. Die hervorgehobenen Stellen in allen Befehlen übernehmen sie, auch der
+Kopier-Knopf der Codeblöcke. Die Werte bleiben nur in deinem Browser.
+
+:::caution[Auf eigene Verantwortung]
+Du richtest einen Server ein, der Geld bewegen kann. Lies jeden Schritt, bevor du ihn ausführst, und
+teste mit kleinen Beträgen. Die Anleitung ist ohne Gewähr.
+:::

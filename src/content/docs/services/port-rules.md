@@ -1,28 +1,26 @@
 ---
-title: Port-Regeln pro Benutzer
-description: Eine Firewall-Regel, die lokale Verbindungen zu den Dienst-Ports nur für bestimmte Benutzer zulässt.
+title: Port rules per user
+description: A firewall rule that allows local connections to the service ports only for specific users.
 ---
 
-## Wozu
+## Why
 
-Dateirechte schützen nicht vor dem Netzwerk: Jeder Benutzer auf dem Server kann sich mit `127.0.0.1:9740`
-(phoenixd) verbinden. Wer in LNbits einbricht (Benutzer `ulnbits`), könnte also die API von phoenixd
-anfragen. Mit einer Firewall-Regel, die auf den **Benutzer** schaut, der die Verbindung aufbaut, kommt die
-Verbindung gar nicht erst zustande.
+File permissions do not protect against the network: every user on the server can connect to `127.0.0.1:9740`
+(phoenixd). So whoever breaks into LNbits (user `ulnbits`) could query the phoenixd API. With a firewall rule
+that looks at the **user** who opens the connection, the connection never gets established in the first place.
 
-Wer darf wohin (zusätzlich zu `root`):
+Who may connect where (in addition to `root`):
 
-| Port | Dienst | darf verbinden |
+| Port | Service | may connect |
 |---|---|---|
 | 9740 | phoenixd | `uphoenixd`, `ualbyhub` |
-| 8029 | Alby Hub | `ualbyhub`, `__ADMIN_USER__` (für den Tunnel) |
+| 8029 | Alby Hub | `ualbyhub`, `__ADMIN_USER__` (for the tunnel) |
 | 5000 | LNbits | `ulnbits`, `caddy` |
 | 7777 | Relay | `urelay`, `ualbyhub`, `ulnbits` |
 
-Jetzt existieren alle Benutzer, auch `caddy`. Das ist die Voraussetzung, denn die Namen werden beim Laden
-aufgelöst.
+All users now exist, including `caddy`. That is the prerequisite, because the names are resolved when loading.
 
-## Das Regelwerk
+## The rule set
 
 ```bash
 sudo nano /etc/nftables-local.conf
@@ -42,20 +40,20 @@ table inet local {
 }
 ```
 
-Jede Zeile heißt: „Verbindungen zu diesem Port über die lokale Schnittstelle (`lo`) werden abgelehnt, außer
-sie kommen von einem der aufgeführten Benutzer."
+Each line means: "Connections to this port over the local interface (`lo`) are refused, unless they come from
+one of the listed users."
 
-- Die ersten zwei Zeilen (`add` und `delete`) sorgen dafür, dass sich die Datei beliebig oft neu laden lässt.
-- Die Regeln stehen in einer **eigenen Tabelle** (`lokal`), deshalb stören sie `ufw` und Fail2ban nicht. Die
-  Standarddatei `/etc/nftables.conf` mit dem Dienst `nftables.service` verwendest du **nicht**. Sie beginnt
-  mit `flush ruleset` und würde die Tabellen von `ufw` und Fail2ban löschen.
-- Bei Port 5000 steht `__ADMIN_USER__` bewusst **nicht**. Die Ersteinrichtung von LNbits per Tunnel ist
-  erledigt, danach erreichst du LNbits nur noch über Caddy. Brauchst du später wieder einen Tunnel zu LNbits,
-  trage `"__ADMIN_USER__"` in diese Zeile ein und lade die Regeln neu (`sudo systemctl reload nft-local`).
+- The first two lines (`add` and `delete`) make sure that the file can be reloaded as often as you like.
+- The rules are in a **table of their own** (`local`), so they do not interfere with `ufw` and Fail2ban. You do
+  **not** use the default file `/etc/nftables.conf` with the service `nftables.service`. It starts with
+  `flush ruleset` and would delete the tables of `ufw` and Fail2ban.
+- `__ADMIN_USER__` is deliberately **not** listed for port 5000. The initial LNbits setup through the tunnel is
+  done, after that you reach LNbits only through Caddy. If you need a tunnel to LNbits again later, add
+  `"__ADMIN_USER__"` to this line and reload the rules (`sudo systemctl reload nft-local`).
 
-## Beim Booten laden
+## Load at boot
 
-Damit die Regeln nach jedem Neustart wieder geladen werden, legst du einen eigenen systemd-Dienst an:
+So that the rules are loaded again after every reboot, you create a systemd service of your own:
 
 ```bash
 sudo nano /etc/systemd/system/nft-local.service
@@ -63,7 +61,7 @@ sudo nano /etc/systemd/system/nft-local.service
 
 ```ini title="/etc/systemd/system/nft-local.service"
 [Unit]
-Description=Lokale Port-Regeln pro Benutzer
+Description=Local port rules per user
 After=network.target ufw.service
 Before=phoenixd.service
 
@@ -77,59 +75,59 @@ ExecReload=/usr/sbin/nft -f /etc/nftables-local.conf
 WantedBy=multi-user.target
 ```
 
-`Type=oneshot` heißt: Der Dienst lädt die Regeln einmal und ist danach fertig. `RemainAfterExit=yes` lässt ihn
-danach als „aktiv" gelten. `Before=phoenixd.service` sorgt dafür, dass die Regeln stehen, bevor die ersten
-Dienste starten. Mit `reload` lädst du die Datei nach einer Änderung neu (`ExecReload`).
+`Type=oneshot` means: the service loads the rules once and is then done. `RemainAfterExit=yes` makes it count as
+"active" afterwards. `Before=phoenixd.service` makes sure the rules are in place before the first services
+start. With `reload` you load the file again after a change (`ExecReload`).
 
-Erst die Datei prüfen. Keine Ausgabe heißt in Ordnung. Ein Fehler wie `Could not resolve user` bedeutet, dass
-ein Benutzer (zum Beispiel `caddy`) noch nicht existiert:
+Check the file first. No output means everything is fine. An error like `Could not resolve user` means that a
+user (for example `caddy`) does not exist yet:
 
 ```bash
 sudo nft -c -f /etc/nftables-local.conf
 ```
 
-Dann den Dienst anlegen und starten:
+Then create and start the service:
 
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now nft-local
 ```
 
-Regeln anzeigen. Es müssen die vier Zeilen zu sehen sein:
+Show the rules. The four lines must be visible:
 
 ```bash
 sudo nft list table inet local
 ```
 
-## Prüfen
+## Check
 
-Mit `ulnbits` als Probe. `-m 3` bricht nach 3 Sekunden ab:
+With `ulnbits` as a probe. `-m 3` gives up after 3 seconds:
 
 ```bash
 sudo -u ulnbits curl -s -m 3 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9740/getinfo
 ```
 
-Das muss **scheitern**: Verbindung abgelehnt, Ausgabe `000`.
+This must **fail**: connection refused, output `000`.
 
 ```bash
 sudo -u ualbyhub curl -s -m 3 -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9740/getinfo
 ```
 
-Das muss **antworten**: `401` (verbunden, aber ohne Passwort).
+This must **answer**: `401` (connected, but without a password).
 
-Dann öffnest du den Tunnel neu, in einem **eigenen Fenster** auf deinem PC (siehe [SSH-Tunnel](/services/tunnel/)):
+Then reopen the tunnel, in a **separate window** on your PC (see [SSH tunnel](/services/tunnel/)):
 
 ```bash
 ssh -N -L 8029:127.0.0.1:8029 __HOSTNAME__
 ```
 
-Das Fenster bleibt leer und offen. Rufe im Browser `http://localhost:8029` auf. Alby Hub muss laden. Lädt es
-nicht mehr, kommt die Tunnel-Verbindung nicht als `__ADMIN_USER__` an.
+The window stays empty and open. Go to `http://localhost:8029` in the browser. Alby Hub must load. If it no
+longer loads, the tunnel connection does not arrive as `__ADMIN_USER__`.
 
-:::note[Grenze der Regel]
-Die Regel schützt nur Verbindungen über `localhost`. Als `root` (also bei einer Übernahme von `root`) hilft
-sie nicht. Läuft ein Dienst nach der Regel nicht mehr, prüfe mit `sudo journalctl -u <dienst> -n 50`, ob eine
-Verbindung zu einem Port abgelehnt wird.
+:::note[Limit of the rule]
+The rule only protects connections via `localhost`. As `root` (that is, if `root` is taken over) it does not
+help. If a service stops working after the rule, check with `sudo journalctl -u <service> -n 50` whether a
+connection to a port is refused.
 :::
 
-Teil B ist damit fertig. Weiter mit dem [Neustart-Test](/operations/reboot-test/).
+That completes Part B. Continue with the [reboot test](/operations/reboot-test/).

@@ -1,13 +1,13 @@
 ---
-title: Swap und Tastaturlayout
-description: Eine Swap-Datei als Sicherheitsnetz für wenig Arbeitsspeicher und das richtige Tastaturlayout für die Web-Konsole.
+title: Swap and keyboard layout
+description: A swap file as a safety net for little memory and the right keyboard layout for the web console.
 ---
 
-## Swap-Datei anlegen
+## Create a swap file
 
-Ein kleiner VPS hat oft nur 2 GB Arbeitsspeicher und keinen Swap. Wird der Speicher knapp, beendet das System
-dann Programme. Zum Beispiel bricht das Bauen des Relays später mit
-`g++: fatal error: Killed signal terminated program cc1plus` ab. Deshalb legst du jetzt eine Swap-Datei an:
+A small VPS often has only 2 GB of RAM and no swap. When memory runs short, the system then kills programs. For
+example, building the relay later aborts with
+`g++: fatal error: Killed signal terminated program cc1plus`. That is why you create a swap file now:
 
 ```bash
 sudo fallocate -l 2G /swapfile
@@ -16,13 +16,13 @@ sudo mkswap /swapfile
 sudo swapon /swapfile
 ```
 
-Damit sie nach einem Neustart wieder da ist:
+So that it is back after a reboot:
 
 ```bash
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
-Der Server soll den Swap nur im Notfall benutzen, nicht regelmäßig:
+The server should use swap only in an emergency, not regularly:
 
 ```bash
 echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf
@@ -33,47 +33,46 @@ sudo sysctl --system
 ```
 
 :::note
-`chmod 600` ist wichtig. Im Swap können Reste von Speicherinhalten (zum Beispiel Passwörter) landen. Nur
-`root` darf die Datei lesen.
+`chmod 600` matters. Remnants of memory contents (for example passwords) can end up in swap. Only `root` may
+read the file.
 :::
 
-### Prüfen
+### Check
 
 ```bash
 free -h
 ```
 
-Bei `Swap` muss `2,0Gi` stehen. Mit `tail -2 /etc/fstab` siehst du, dass die Zeile für `/swapfile` genau
-einmal am Ende steht.
+`Swap` must show `2.0Gi`. With `tail -2 /etc/fstab` you can see that the line for `/swapfile` is at the end
+exactly once.
 
-## Tastaturlayout für die Web-Konsole
+## Keyboard layout for the web console
 
-Die Web-Konsole deines Anbieters (Notzugang) nutzt das Layout des Servers, und das ist standardmäßig
-**US**. Dann sind `z` und `y` vertauscht, und Sonderzeichen liegen an anderen Stellen. Das merkst du erst im
-Notfall, wenn du dich nicht anmelden kannst. Deshalb stellst du es jetzt auf das Layout deines Landes
-(`__KEYBOARD__`) ein:
+Your provider's web console (emergency access) uses the server's layout, and by default that is **US**. If you
+use a different layout, keys like `z` and `y` are swapped and special characters are in other places. You only
+notice this in an emergency, when you cannot log in. That is why you set it to your country's layout
+(`__KEYBOARD__`) now:
 
 ```bash
 sudo sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT="__KEYBOARD__"/' /etc/default/keyboard
 cat /etc/default/keyboard
 ```
 
-In der Ausgabe muss `XKBLAYOUT="__KEYBOARD__"` stehen. Dann übernimmst du es:
+The output must contain `XKBLAYOUT="__KEYBOARD__"`. Then apply it:
 
 ```bash
 sudo setupcon --save
 ```
 
-Dabei erscheinen oft Warnungen wie `Unknown X keysym "dead_belowmacron"`. Sie sind harmlos, du kannst sie
-ignorieren.
+Warnings like `Unknown X keysym "dead_belowmacron"` often appear. They are harmless, you can ignore them.
 
-Im Kundenbereich des Anbieters gibt es oft zusätzlich ein Layout für die Konsole. Es sollte zum Layout auf
-dem Server passen.
+The provider's customer area often has an additional layout setting for the console. It should match the
+layout on the server.
 
-:::caution[Passwort in der Web-Konsole von Hand tippen]
-Beim **Einfügen** über die Web-Konsole gehen Tasten verloren oder werden verändert. Zum Beispiel wird aus
-`/` eine `7`, weil die Umschalt-Taste fehlt. Das Passwort kommt dann falsch an, und du bekommst
-„Login incorrect". Tippe Benutzername und Passwort immer Zeichen für Zeichen auf der Tastatur.
+:::caution[Type the password in the web console by hand]
+When **pasting** through the web console, keys get lost or changed. For example, `/` becomes `7` because the
+Shift key is missing. The password then arrives wrong, and you get "Login incorrect". Always type user name and
+password character by character on the keyboard.
 :::
 
-Weiter mit dem [Admin-Benutzer](/server/admin-user/).
+Continue with the [admin user](/server/admin-user/).

@@ -1,3 +1,4 @@
+import { UI, pageLang } from '../i18n';
 /**
  * Macht Mermaid-Diagramme per Klick vergrößerbar (Dialog mit Zoom und Scrollen).
  * Mermaid rendert erst im Browser. Deshalb wird auf das <svg> in `pre.mermaid` gewartet.
@@ -15,13 +16,14 @@ function applyZoom() {
 function buildDialog() {
 	dialog = document.createElement('dialog');
 	dialog.className = 'phalnx-zoom';
-	dialog.setAttribute('aria-label', 'Diagramm vergrößert');
+	const t = UI[pageLang()];
+	dialog.setAttribute('aria-label', t.diagramZoomed);
 	dialog.innerHTML = `
 		<div class="phalnx-zoom-bar">
-			<button type="button" data-act="out" aria-label="Verkleinern">−</button>
-			<button type="button" data-act="reset" aria-label="Zurücksetzen">100 %</button>
-			<button type="button" data-act="in" aria-label="Vergrößern">+</button>
-			<button type="button" data-act="close" aria-label="Schließen">Schließen</button>
+			<button type="button" data-act="out" aria-label="${t.zoomOut}">−</button>
+			<button type="button" data-act="reset" aria-label="${t.reset}">100 %</button>
+			<button type="button" data-act="in" aria-label="${t.zoomIn}">+</button>
+			<button type="button" data-act="close" aria-label="${t.close}">${t.close}</button>
 		</div>
 		<div class="phalnx-zoom-stage"></div>`;
 	stage = dialog.querySelector('.phalnx-zoom-stage');
@@ -55,10 +57,10 @@ function enhance(pre: HTMLElement) {
 	pre.classList.add('phalnx-zoomable');
 	pre.tabIndex = 0;
 	pre.setAttribute('role', 'button');
-	pre.setAttribute('aria-label', 'Diagramm vergrößern');
+	pre.setAttribute('aria-label', UI[pageLang()].diagramZoom);
 	const hint = document.createElement('span');
 	hint.className = 'phalnx-zoom-hint';
-	hint.textContent = 'Zum Vergrößern klicken';
+	hint.textContent = UI[pageLang()].clickToZoom;
 	pre.appendChild(hint);
 	const go = () => open(pre.querySelector('svg')!);
 	pre.addEventListener('click', go);

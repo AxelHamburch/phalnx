@@ -28,6 +28,76 @@ export interface PlaceholderField {
 
 export const PLACEHOLDER_GROUPS = ['Server', 'System', 'Web', 'Versionen'] as const;
 
+/** Englische Texte zu den Feldern. Fehlt ein Wert, gilt der deutsche. */
+const EN: Record<string, Partial<Pick<PlaceholderField, 'label' | 'hint' | 'error' | 'default'>>> = {
+	SERVER_IP: { label: 'Server IP', hint: 'The IPv4 address of your VPS.', error: 'Digits, dots and colons only.' },
+	HOSTNAME: {
+		label: 'Server name',
+		hint: 'Name of the server and short name for "ssh <name>".',
+		error: 'Lowercase letters, digits and hyphen, at most 31 characters.',
+	},
+	SSH_PORT: { label: 'SSH port', hint: 'Instead of 22. Pick your own between 1024 and 65535.', error: 'A number from 1024 to 65535.' },
+	ADMIN_USER: {
+		label: 'Admin user',
+		hint: 'The only user who logs in via SSH and may use sudo.',
+		error: 'Lowercase letters, digits, _ and -, not starting with a digit.',
+	},
+	SSH_KEY: {
+		label: 'Key file name',
+		hint: 'File name of the SSH key on your PC (without .pub).',
+		error: 'Letters, digits, dot, _ and -.',
+	},
+	TIMEZONE: { label: 'Time zone', hint: 'A time zone from "timedatectl list-timezones".', error: 'For example Europe/Berlin.' },
+	KEYBOARD: {
+		label: 'Keyboard layout',
+		hint: 'Two letters for your country (us, de, ch, fr ...). Important for the web console.',
+		default: 'us',
+		error: 'Two lowercase letters.',
+	},
+	UPDATE_TIME: {
+		label: 'Time for automatic updates',
+		hint: 'When Ubuntu installs updates (HH:MM). One hour before the reboot makes sense.',
+		error: 'Format HH:MM, for example 03:30.',
+	},
+	REBOOT_TIME: {
+		label: 'Time for the automatic reboot',
+		hint: 'The server then reboots after kernel updates (HH:MM).',
+		error: 'Format HH:MM, for example 04:30.',
+	},
+	DOMAIN: {
+		label: 'Domain for LNbits',
+		hint: 'Must point to the server IP with an A record.',
+		error: 'A domain in lowercase letters, for example lnbits.example.org.',
+	},
+	CADDY_USER: {
+		label: 'User name for the Caddy admin protection',
+		hint: 'Name for the extra password prompt in front of /admin. Not the LNbits login.',
+		error: 'Letters, digits, _ and -.',
+	},
+	CADDY_HASH: {
+		label: 'Password hash for Caddy',
+		hint: 'Output of "caddy hash-password". Not stored.',
+		error: 'The hash contains only letters, digits and $ . / _ -.',
+		default: 'PASTE_HASH_HERE',
+	},
+	VERSION_PHOENIXD: {
+		label: 'phoenixd version',
+		hint: 'Only the number without "v". The current version is on the release page.',
+		error: 'For example 0.9.3.',
+	},
+};
+
+const GROUPS_EN: Record<string, string> = { Versionen: 'Versions' };
+
+/** Felder und Gruppen in der Sprache der Seite. */
+export function placeholdersFor(lang: 'en' | 'de'): { fields: PlaceholderField[]; groups: string[] } {
+	if (lang === 'de') return { fields: PLACEHOLDERS, groups: [...PLACEHOLDER_GROUPS] };
+	return {
+		fields: PLACEHOLDERS.map((f) => ({ ...f, ...EN[f.key], group: GROUPS_EN[f.group] ?? f.group })),
+		groups: PLACEHOLDER_GROUPS.map((g) => GROUPS_EN[g] ?? g),
+	};
+}
+
 export const PLACEHOLDERS: PlaceholderField[] = [
 	{
 		key: 'SERVER_IP',
