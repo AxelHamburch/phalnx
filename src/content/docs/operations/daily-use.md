@@ -1,7 +1,246 @@
 ---
 title: Alltag
-description: Was du im laufenden Betrieb regelmäßig tust, wie du Logs liest und worauf du bei Änderungen achtest.
+description: Die Befehle für den laufenden Betrieb auf einen Blick, von der Anmeldung über Status und Logs bis zur Änderung an Caddy.
 ---
+
+Diese Seite ist zum Nachschlagen gedacht. Hier stehen die Befehle, die du im Betrieb immer wieder brauchst und
+schnell vergisst.
+
+- [Auf den Server kommen](#auf-den-server-kommen)
+- [Alby Hub und LNbits über den Tunnel](#alby-hub-und-lnbits-über-den-tunnel)
+- [Schnellcheck: Läuft alles?](#schnellcheck-läuft-alles)
+- [Dienste steuern](#dienste-steuern)
+- [Logs ansehen](#logs-ansehen)
+- [Caddy ändern](#caddy-ändern)
+- [SSH-Anmeldungen und Sperren](#ssh-anmeldungen-und-sperren)
+- [Zustand des Servers](#zustand-des-servers)
+- [Regelmäßig](#regelmäßig)
+- [Snapshots](#snapshots)
+- [Beim Ändern von SSH oder Firewall](#beim-ändern-von-ssh-oder-firewall)
+
+## Auf den Server kommen
+
+Mit dem Kurznamen aus der Datei `.ssh\config` (siehe [Kurzname auf dem PC](/server/ssh-hardening/#praktisch-kurzname-auf-dem-pc)):
+
+```powershell
+ssh __HOSTNAME__
+```
+
+Ohne Kurznamen, mit allen Angaben:
+
+```powershell
+ssh -p __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ __ADMIN_USER__@__SERVER_IP__
+```
+
+Geht beides nicht, kommst du über die **Web-Konsole** des Anbieters auf den Server, siehe
+[Ausgesperrt](/operations/emergency/#ausgesperrt-die-web-konsole).
+
+## Alby Hub und LNbits über den Tunnel
+
+Alby Hub ist von außen nicht erreichbar. Du öffnest es über einen SSH-Tunnel. Starte dafür in einem **eigenen
+Fenster** auf dem PC:
+
+```powershell
+ssh -N -L 8029:127.0.0.1:8029 -L 5000:127.0.0.1:5000 __HOSTNAME__
+```
+
+Das Fenster bleibt leer und muss offen bleiben. Solange es offen ist, erreichst du im Browser:
+
+- Alby Hub: `http://localhost:8029`
+- LNbits direkt, ohne Caddy: `http://localhost:5000`
+
+Mit **Strg+C** schließt du den Tunnel. Hast du die Tunnel als `LocalForward` in `.ssh\config` eingetragen, öffnet
+schon `ssh __HOSTNAME__` sie mit. Ein zweiter Tunnel meldet dann `Address already in use`. Mehr dazu im Kapitel
+[SSH-Tunnel](/services/tunnel/).
+
+## Schnellcheck: Läuft alles?
+
+```bash
+systemctl is-active phoenixd relay albyhub lnbits caddy fail2ban nft-local
+```
+
+Siebenmal `active` heißt gut. Steht irgendwo `failed` oder `activating`, sieh dir diesen Dienst mit den Befehlen
+unten an.
+
+**Fehler der letzten Stunde** in allen Diensten, je höchstens fünf Zeilen:
+
+```bash
+for d in phoenixd relay albyhub lnbits caddy; do echo "== $d =="; sudo journalctl -u $d --since "1 hour ago" --no-pager | grep -iE "error|fatal|panic" | tail -n 5; done
+```
+
+Steht unter einem Dienst nichts, gab es keine Fehler.
+
+## Dienste steuern
+
+| Dienst | Name für die Befehle |
+|---|---|
+| phoenixd | `phoenixd` |
+| Lokaler Relay (strfry) | `relay` |
+| Alby Hub | `albyhub` |
+| LNbits | `lnbits` |
+| Caddy | `caddy` |
+| Fail2ban | `fail2ban` |
+| Port-Regeln | `nft-local` |
+
+Setze den Namen statt `<Dienst>` ein:
+
+| Aufgabe | Befehl |
+|---|---|
+| Status | `sudo systemctl status <Dienst> --no-pager` |
+| Neu starten | `sudo systemctl restart <Dienst>` |
+| Stoppen | `sudo systemctl stop <Dienst>` |
+| Starten | `sudo systemctl start <Dienst>` |
+| Beim Booten starten | `sudo systemctl enable <Dienst>` |
+| Nach Änderung einer `.service`-Datei | `sudo systemctl daemon-reload`, danach neu starten |
+
+Gut zu wissen:
+
+- Startest du alles von Hand, halte die Reihenfolge ein: `phoenixd`, `relay`, `albyhub`, `lnbits`.
+- LNbits wartet bei jedem Start 5 Sekunden. Der Befehl kehrt darum erst danach zurück.
+- Caddy änderst du mit `reload` statt `restart`, siehe [Caddy ändern](#caddy-ändern).
+- Die Port-Regeln lädst du nach einer Änderung mit `sudo systemctl reload nft-local` neu.
+
+## Logs ansehen
+
+Die letzten 50 Zeilen eines Dienstes:
+
+```bash
+sudo journalctl -u <Dienst> -n 50 --no-pager
+```
+
+Live mitlesen, beenden mit **Strg+C**:
+
+```bash
+sudo journalctl -u <Dienst> -f
+```
+
+Fehler seit dem letzten Start des Servers, aus allen Diensten:
+
+```bash
+sudo journalctl -p err -b --no-pager | tail -20
+```
+
+Je nach Dienst gibt es Besonderheiten:
+
+**phoenixd und LNbits:** Die Befehle oben genügen. Den Verlauf von LNbits über die Zeit zeigt das Kapitel
+[Updates durchführen](/operations/updates/#lnbits).
+
+**Alby Hub:** Er schreibt für jede Anfrage der Oberfläche eine Zeile. Diese filterst du heraus:
+
+```bash
+sudo journalctl -u albyhub -n 200 --no-pager | grep -v "handled API request" | tail -n 30
+```
+
+**Relay:** Er schreibt für jede Verbindung eine Zeile. Sieh nur bei einem konkreten Problem hinein.
+
+**Caddy:** Das Journal zeigt Start, Zertifikate und Fehler der Konfiguration:
+
+```bash
+sudo journalctl -u caddy -n 50 --no-pager
+```
+
+Die Zugriffe auf LNbits stehen in einer eigenen Datei. Dieser Befehl zeigt die letzten 20 als IP-Adresse,
+Methode, Adresse und Statuscode:
+
+```bash
+sudo tail -n 20 /var/log/caddy/access.log | sed -E 's/.*"remote_ip":"([^"]*)".*"method":"([^"]*)".*"uri":"([^"]*)".*"status":([0-9]+).*/\1 \2 \3 \4/'
+```
+
+**Fail2ban:** Sperren und Entsperrungen:
+
+```bash
+sudo tail -n 30 /var/log/fail2ban.log
+```
+
+## Caddy ändern
+
+1. Sicherung anlegen:
+
+   ```bash
+   sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
+   ```
+
+2. Bearbeiten, speichern mit Strg+X, Y, Enter:
+
+   ```bash
+   sudo nano /etc/caddy/Caddyfile
+   ```
+
+3. Prüfen. Der Befehl setzt für die Prüfung einen Wegwerf-Hash ein, deinen echten Hash brauchst du dafür nicht.
+   Am Ende muss `Valid configuration` stehen:
+
+   ```bash
+   sudo -u caddy env LNBITS_ADMIN_HASH="$(caddy hash-password --plaintext test)" caddy validate --config /etc/caddy/Caddyfile
+   ```
+
+4. Übernehmen, ohne dass die Seite kurz ausfällt:
+
+   ```bash
+   sudo systemctl reload caddy
+   ```
+
+   Keine Ausgabe heißt in Ordnung. Kommt `Job for caddy.service failed`, läuft die **alte** Konfiguration
+   weiter. Den Grund zeigt `sudo journalctl -u caddy -n 20 --no-pager`. Korrigiere die Datei oder hole die
+   Sicherung zurück mit `sudo cp /etc/caddy/Caddyfile.bak /etc/caddy/Caddyfile`.
+
+`reload` lädt nur das Caddyfile neu. Einen **Neustart** mit `sudo systemctl restart caddy` brauchst du nach einem
+Update von Caddy und nach einem neuen Passwort-Hash in `sudo systemctl edit caddy` (vorher
+`sudo systemctl daemon-reload`). Ist das Caddyfile beim Neustart fehlerhaft, startet Caddy nicht und LNbits ist
+offline. Prüfe darum vorher mit Schritt 3.
+
+Die Warnung `Caddyfile input is not formatted` ist kein Fehler. Wer sie loswerden will:
+`sudo caddy fmt --overwrite /etc/caddy/Caddyfile`.
+
+## SSH-Anmeldungen und Sperren
+
+**Wer hat sich angemeldet?** Das ist die wichtigste Frage. Jede Zeile ist eine erfolgreiche Anmeldung, auch jeder
+Tunnel. Unbekannte IP-Adressen sind ein Warnzeichen:
+
+```bash
+sudo journalctl -u ssh --since "7 days ago" --no-pager | grep "Accepted"
+```
+
+**Wie viele Angriffe gab es?** Fail2ban zählt fehlgeschlagene Versuche („Total failed") und Sperren („Total
+banned"):
+
+```bash
+sudo fail2ban-client status sshd
+```
+
+**Die Versuche im Einzelnen**, vom letzten Tag:
+
+```bash
+sudo journalctl -u ssh --since "1 day ago" --no-pager | grep -E "Invalid user|preauth" | tail -n 20
+```
+
+Weil Passwörter abgeschaltet sind, steht dort nie `Failed password`. Bots erscheinen als `Invalid user` oder mit
+`[preauth]`. Auf deinem eigenen SSH-Port kommen nur wenige an, eine kurze oder leere Ausgabe ist darum normal.
+Zeilen mit `banner exchange: … invalid format` stammen von Port-Scannern, die gar kein SSH sprechen. Sie sind
+harmlos.
+
+**Sperren verwalten:**
+
+| Aufgabe | Befehl |
+|---|---|
+| Alle Jails anzeigen | `sudo fail2ban-client status` |
+| Eine IP für SSH entsperren | `sudo fail2ban-client set sshd unbanip <IP>` |
+| Eine IP für LNbits entsperren | `sudo fail2ban-client set lnbits-auth unbanip <IP>` (oder `lnbits-admin`) |
+| Alle Sperren aufheben | `sudo fail2ban-client unban --all` |
+
+Mehr dazu in [Fail2ban für LNbits](/services/fail2ban-web/#entsperren-und-überwachen).
+
+## Zustand des Servers
+
+| Frage | Befehl |
+|---|---|
+| Ist die Festplatte voll? | `df -h /` |
+| Reicht der Arbeitsspeicher? | `free -h` |
+| Wie lange läuft der Server, wie hoch ist die Last? | `uptime` |
+| Welche Ports sind offen? | `sudo ss -tlnp` |
+| Wartet ein Neustart nach Updates? | `ls /var/run/reboot-required` |
+
+Bei `ss` dürfen nach außen (`0.0.0.0` oder `*`) nur dein SSH-Port sowie 80 und 443 von Caddy lauschen. Alles
+andere muss an `127.0.0.1` hängen.
 
 ## Regelmäßig
 
@@ -16,61 +255,6 @@ description: Was du im laufenden Betrieb regelmäßig tust, wie du Logs liest un
   `sudo fail2ban-client set lnbits-auth addignoreip <IP>` aus oder schalte die Login-Sperre mit
   `sudo fail2ban-client stop lnbits-auth` ab. Danach wieder einschalten mit `sudo fail2ban-client reload`. Siehe
   [Login-Sperre vorübergehend ausschalten](/services/fail2ban-web/#bei-einem-event-login-sperre-vorübergehend-ausschalten).
-
-## Logs ansehen
-
-Fehlgeschlagene SSH-Anmeldungen des letzten Tages:
-
-```bash
-sudo journalctl -u ssh --since "1 day ago" | grep -i "failed\|invalid" | tail
-```
-
-**Schnellcheck, ob alles läuft** (viermal `active` heißt gut):
-
-```bash
-systemctl is-active phoenixd relay albyhub lnbits
-```
-
-**Fehler der letzten Stunde** in allen Diensten, je höchstens fünf Zeilen. Das ist der Befehl für den Alltag:
-
-```bash
-for d in phoenixd relay albyhub lnbits; do echo "== $d =="; sudo journalctl -u $d --since "1 hour ago" --no-pager | grep -iE "error|fatal|panic" | tail -n 5; done
-```
-
-Steht unter einem Dienst nichts, gab es keine Fehler. Nur wenn dort etwas auftaucht, schaust du dir diesen Dienst
-genauer an:
-
-```bash
-sudo journalctl -u phoenixd -n 50 --no-pager
-```
-
-Ersetze `phoenixd` durch `lnbits`, `albyhub` oder `relay`. Setze **albyhub** und **relay** nur bei einem
-konkreten Problem ein. Sie schreiben für jede Anfrage und jede Verbindung eine Zeile, das Log ist darum lang und
-unübersichtlich. Für Alby Hub filterst du die Oberfläche heraus:
-
-```bash
-sudo journalctl -u albyhub -n 200 --no-pager | grep -v "handled API request" | tail -n 30
-```
-
-Den Verlauf von LNbits über die Zeit siehst du mit den Befehlen im Kapitel [Updates durchführen](/operations/updates/#lnbits).
-
-Fehler seit dem letzten Start des Servers:
-
-```bash
-sudo journalctl -p err -b --no-pager | tail -20
-```
-
-## Dienste verwalten
-
-| Aufgabe | Befehl |
-|---|---|
-| Status | `sudo systemctl status <Dienst> --no-pager` |
-| Neu starten | `sudo systemctl restart <Dienst>` |
-| Stoppen und starten | `sudo systemctl stop <Dienst>`, `sudo systemctl start <Dienst>` |
-| Beim Booten aktivieren | `sudo systemctl enable <Dienst>` |
-| Nach Änderung der `.service`-Datei | `sudo systemctl daemon-reload` |
-
-Die Dienste heißen `phoenixd`, `relay`, `albyhub` und `lnbits`.
 
 ## Snapshots
 

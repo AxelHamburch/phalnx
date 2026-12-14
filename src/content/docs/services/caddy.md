@@ -202,21 +202,27 @@ Passwortabfrage.
 
 ## Konfiguration prüfen
 
-Zuerst prüfst du, ob die Datei gültig ist. Setze unter **Meine Werte** deinen Hash ein. Er steht in einfachen
-Anführungszeichen, denn er enthält `$`-Zeichen:
+Zuerst prüfst du, ob die Datei gültig ist. Der Befehl setzt für die Prüfung einen Wegwerf-Hash ein, deinen
+echten Hash brauchst du hier nicht:
 
 ```bash
-sudo -u caddy env LNBITS_ADMIN_HASH='__CADDY_HASH__' caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo -u caddy env LNBITS_ADMIN_HASH="$(caddy hash-password --plaintext test)" caddy validate --config /etc/caddy/Caddyfile
 ```
 
-Am Ende muss `Valid configuration` stehen. Kommt stattdessen `base64-decoding password: illegal base64 data`, steht
-im Befehl noch der Platzhalter `HASH_EINFUEGEN` statt deines echten Hashes. Trage ihn unter **Meine Werte** ein
-(oder ersetze ihn von Hand) und prüfe dasselbe auch bei `systemctl edit caddy` oben. Die Warnung „Caddyfile input is not formatted" betrifft nur die
-Optik und ist kein Fehler. Danach startest du neu:
+Am Ende muss `Valid configuration` stehen. Die Warnung „Caddyfile input is not formatted" betrifft nur die Optik
+und ist kein Fehler. Danach startest du neu:
 
 ```bash
 sudo systemctl restart caddy
 ```
+
+Erst beim Neustart kommt dein echter Hash aus `systemctl edit caddy` zum Einsatz. Startet Caddy jetzt nicht und
+nennt das Log `base64-decoding password: illegal base64 data`, steht dort noch der Platzhalter `HASH_EINFUEGEN`
+statt deines Hashes. Korrigiere ihn mit `sudo systemctl edit caddy`, dann
+`sudo systemctl daemon-reload && sudo systemctl restart caddy`.
+
+Spätere Änderungen am Caddyfile übernimmst du mit `reload` statt `restart`, ohne Ausfall. Siehe
+[Caddy ändern](/operations/daily-use/#caddy-ändern).
 
 ## Prüfen
 
