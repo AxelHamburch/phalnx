@@ -63,10 +63,13 @@ unten an.
 **Fehler der letzten Stunde** in allen Diensten, je höchstens fünf Zeilen:
 
 ```bash
-for d in phoenixd relay albyhub lnbits caddy; do echo "== $d =="; sudo journalctl -u $d --since "1 hour ago" --no-pager | grep -iE "error|fatal|panic" | tail -n 5; done
+for d in phoenixd relay albyhub lnbits caddy; do echo "== $d =="; sudo journalctl -u $d --since "1 hour ago" --no-pager | grep -iE "error|fatal|panic" | grep -v " 404: " | tail -n 5; done
 ```
 
-Steht unter einem Dienst nichts, gab es keine Fehler.
+Steht unter einem Dienst nichts, gab es keine Fehler. Der Befehl blendet Zeilen wie
+`ERROR | 404: /administrator/ 404: Not Found` aus. Die schreibt LNbits, wenn Bots über deine Domain nach
+Admin-Seiten anderer Systeme suchen (Joomla, Typo3 und andere). Das passiert jeder öffentlichen Domain und ist
+harmlos.
 
 ## Dienste steuern
 
