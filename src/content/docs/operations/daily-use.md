@@ -7,7 +7,7 @@ Diese Seite ist zum Nachschlagen gedacht. Hier stehen die Befehle, die du im Bet
 schnell vergisst.
 
 - [Auf den Server kommen](#auf-den-server-kommen)
-- [Alby Hub und LNbits über den Tunnel](#alby-hub-und-lnbits-über-den-tunnel)
+- [Alby Hub über den Tunnel](#alby-hub-über-den-tunnel)
 - [Schnellcheck: Läuft alles?](#schnellcheck-läuft-alles)
 - [Dienste steuern](#dienste-steuern)
 - [Logs ansehen](#logs-ansehen)
@@ -35,19 +35,17 @@ ssh -p __SSH_PORT__ -i $HOME/.ssh/__SSH_KEY__ __ADMIN_USER__@__SERVER_IP__
 Geht beides nicht, kommst du über die **Web-Konsole** des Anbieters auf den Server, siehe
 [Ausgesperrt](/operations/emergency/#ausgesperrt-die-web-konsole).
 
-## Alby Hub und LNbits über den Tunnel
+## Alby Hub über den Tunnel
 
 Alby Hub ist von außen nicht erreichbar. Du öffnest es über einen SSH-Tunnel. Starte dafür in einem **eigenen
 Fenster** auf dem PC:
 
 ```powershell
-ssh -N -L 8029:127.0.0.1:8029 -L 5000:127.0.0.1:5000 __HOSTNAME__
+ssh -N -L 8029:127.0.0.1:8029 __HOSTNAME__
 ```
 
-Das Fenster bleibt leer und muss offen bleiben. Solange es offen ist, erreichst du im Browser:
-
-- Alby Hub: `http://localhost:8029`
-- LNbits direkt, ohne Caddy: `http://localhost:5000`
+Das Fenster bleibt leer und muss offen bleiben. Solange es offen ist, erreichst du Alby Hub im Browser unter
+`http://localhost:8029`.
 
 Mit **Strg+C** schließt du den Tunnel. Hast du die Tunnel als `LocalForward` in `.ssh\config` eingetragen, öffnet
 schon `ssh __HOSTNAME__` sie mit. Ein zweiter Tunnel meldet dann `Address already in use`. Mehr dazu im Kapitel
@@ -119,6 +117,33 @@ Fehler seit dem letzten Start des Servers, aus allen Diensten:
 ```bash
 sudo journalctl -p err -b --no-pager | tail -20
 ```
+
+### Einen Zeitraum ansehen
+
+Mit `--since` (von) und `--until` (bis) grenzt du das Log auf Datum und Uhrzeit ein. Ersetze die Beispielwerte
+durch deinen Zeitraum, das Format ist `JJJJ-MM-TT HH:MM`:
+
+```bash
+sudo journalctl -u <Dienst> --since "2026-12-14 18:00" --until "2026-12-14 19:30" --no-pager
+```
+
+Ohne `--until` geht es bis jetzt. Statt eines Datums verstehen beide auch Angaben wie `"today"`, `"yesterday"`,
+`"30 min ago"` oder `"2 hours ago"`. Ohne `-u <Dienst>` siehst du alle Dienste im selben Zeitraum. Das hilft, wenn
+du nicht weißt, woher ein Fehler kommt. Ist die Ausgabe lang, hänge `| tail -n 50` an oder lass `--no-pager` weg
+und blättere mit den Pfeiltasten (beenden mit `q`).
+
+### Die Systemzeit prüfen
+
+Die Zeiten im Log und bei `--since` sind die **Ortszeit des Servers**. Welche das ist, zeigt:
+
+```bash
+timedatectl
+```
+
+Wichtig sind drei Zeilen: `Local time` ist die Uhrzeit des Servers, `Time zone` muss `__TIMEZONE__` zeigen und
+`System clock synchronized` muss `yes` sein. Stimmt die Zeitzone nicht, stellst du sie wie in
+[Erste Anmeldung](/server/first-login/) ein. Eine falsche Uhr macht nicht nur das Log unbrauchbar. Auch
+Zertifikate und Lightning brauchen die richtige Zeit.
 
 Je nach Dienst gibt es Besonderheiten:
 
