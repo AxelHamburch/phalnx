@@ -274,6 +274,11 @@ startet die Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische U
 meisten verbrauchen. Mit `F6` sortierst du (zum Beispiel nach `PERCENT_MEM`), mit `q` beendest du. Fehlt das
 Programm, installierst du es mit `sudo apt install -y htop`.
 
+Wundere dich nicht, wenn LNbits oder phoenixd viele Male in der Liste stehen. Die grünen Zeilen sind **Threads**
+eines Prozesses, sie teilen sich denselben Speicher. Mit **Shift+H** blendest du sie aus, dann erscheint jedes
+Programm nur einmal. Mit **F5** schaltest du die Baumansicht ein. Dort siehst du zum Beispiel, dass LNbits aus zwei
+Prozessen besteht: einer Aufsicht, die bei Bedarf neu startet, und darunter dem eigentlichen Webserver.
+
 Bei `ss` dürfen nach außen (`0.0.0.0` oder `*`) nur dein SSH-Port sowie 80 und 443 von Caddy lauschen. Alles
 andere muss an `127.0.0.1` hängen.
 
