@@ -267,6 +267,23 @@ Mehr dazu in [Fail2ban für LNbits](/services/fail2ban-web/#entsperren-und-über
 | Welche Ports sind offen? | `sudo ss -tlnp` |
 | Wartet ein Neustart nach Updates? | `ls /var/run/reboot-required` |
 
+Bei `ss` zeigt die Spalte **Local Address**, für wen ein Port offen ist:
+
+- **`0.0.0.0`, `*` oder `[::]`** vor dem Port heißt: offen für das Internet. Das dürfen nur dein SSH-Port
+  (`__SSH_PORT__`) sowie 80 und 443 von Caddy sein.
+- **`127.0.0.…`** heißt: nur vom Server selbst erreichbar. So muss es bei allen anderen sein:
+
+| Port | Dienst |
+|---|---|
+| `127.0.0.1:5000` | LNbits |
+| `127.0.0.1:8029` | Alby Hub |
+| `127.0.0.1:9740` | phoenixd |
+| `127.0.0.1:7777` | Relay |
+| `127.0.0.53:53`, `127.0.0.54:53` | DNS von Ubuntu, gehört zum System |
+
+Steht ein Dienst aus der Tabelle auf `0.0.0.0`, wäre er aus dem Internet erreichbar,
+sobald die Firewall eine Lücke hat. Prüfe dann seine Konfiguration.
+
 Bei `reboot-required` ist `No such file or directory` die gute Antwort: Es wartet kein Neustart. Gibt es die Datei,
 startet die Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
 
@@ -278,10 +295,6 @@ Wundere dich nicht, wenn LNbits oder phoenixd viele Male in der Liste stehen. Di
 eines Prozesses, sie teilen sich denselben Speicher. Mit **Shift+H** blendest du sie aus, dann erscheint jedes
 Programm nur einmal. Mit **F5** schaltest du die Baumansicht ein. Dort siehst du zum Beispiel, dass LNbits aus zwei
 Prozessen besteht: einer Aufsicht, die bei Bedarf neu startet, und darunter dem eigentlichen Webserver.
-
-Bei `ss` dürfen nach außen (`0.0.0.0` oder `*`) nur dein SSH-Port sowie 80 und 443 von Caddy lauschen. Alles
-andere muss an `127.0.0.1` hängen.
-
 ## Regelmäßig
 
 - **Ubuntu-Updates** laufen automatisch. Gelegentlich kontrollierst du, ob die Automatik arbeitet, siehe
