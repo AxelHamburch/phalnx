@@ -281,8 +281,8 @@ Bei `ss` zeigt die Spalte **Local Address**, für wen ein Port offen ist:
 | `127.0.0.1:7777` | Relay |
 | `127.0.0.53:53`, `127.0.0.54:53` | DNS von Ubuntu, gehört zum System |
 
-Steht ein Dienst aus der Tabelle auf `0.0.0.0`, wäre er aus dem Internet erreichbar,
-sobald die Firewall eine Lücke hat. Prüfe dann seine Konfiguration.
+Steht ein Dienst aus der Tabelle auf `0.0.0.0`, wäre er aus dem Internet erreichbar, sobald die Firewall eine
+Lücke hat. Prüfe dann seine Konfiguration.
 
 Bei `reboot-required` ist `No such file or directory` die gute Antwort: Es wartet kein Neustart. Gibt es die Datei,
 startet die Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
@@ -295,6 +295,7 @@ Wundere dich nicht, wenn LNbits oder phoenixd viele Male in der Liste stehen. Di
 eines Prozesses, sie teilen sich denselben Speicher. Mit **Shift+H** blendest du sie aus, dann erscheint jedes
 Programm nur einmal. Mit **F5** schaltest du die Baumansicht ein. Dort siehst du zum Beispiel, dass LNbits aus zwei
 Prozessen besteht: einer Aufsicht, die bei Bedarf neu startet, und darunter dem eigentlichen Webserver.
+
 ## Regelmäßig
 
 - **Ubuntu-Updates** laufen automatisch. Gelegentlich kontrollierst du, ob die Automatik arbeitet, siehe
