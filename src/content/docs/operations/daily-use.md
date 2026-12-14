@@ -267,6 +267,13 @@ Mehr dazu in [Fail2ban für LNbits](/services/fail2ban-web/#entsperren-und-über
 | Welche Ports sind offen? | `sudo ss -tlnp` |
 | Wartet ein Neustart nach Updates? | `ls /var/run/reboot-required` |
 
+Bei `reboot-required` ist `No such file or directory` die gute Antwort: Es wartet kein Neustart. Gibt es die Datei,
+startet die Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
+
+**Live beobachten** geht mit `htop`. Es zeigt laufend Prozessoren, Arbeitsspeicher, Swap und die Prozesse, die am
+meisten verbrauchen. Mit `F6` sortierst du (zum Beispiel nach `PERCENT_MEM`), mit `q` beendest du. Fehlt das
+Programm, installierst du es mit `sudo apt install -y htop`.
+
 Bei `ss` dürfen nach außen (`0.0.0.0` oder `*`) nur dein SSH-Port sowie 80 und 443 von Caddy lauschen. Alles
 andere muss an `127.0.0.1` hängen.
 
