@@ -264,10 +264,14 @@ Mehr dazu in [Fail2ban für LNbits](/services/fail2ban-web/#entsperren-und-über
 | Ist die Festplatte voll? | `df -h /` |
 | Reicht der Arbeitsspeicher? | `free -h` |
 | Wie lange läuft der Server, wie hoch ist die Last? | `uptime` |
-| Welche Ports sind offen? | `sudo ss -tlnp` |
-| Wartet ein Neustart nach Updates? | `ls /var/run/reboot-required` |
 
-Bei `ss` zeigt die Spalte **Local Address**, für wen ein Port offen ist:
+### Welche Ports sind offen?
+
+```bash
+sudo ss -tlnp
+```
+
+Die Spalte **Local Address** zeigt, für wen ein Port offen ist:
 
 - **`0.0.0.0`, `*` oder `[::]`** vor dem Port heißt: offen für das Internet. Das dürfen nur dein SSH-Port
   (`__SSH_PORT__`) sowie 80 und 443 von Caddy sein.
@@ -284,10 +288,22 @@ Bei `ss` zeigt die Spalte **Local Address**, für wen ein Port offen ist:
 Steht ein Dienst aus der Tabelle auf `0.0.0.0`, wäre er aus dem Internet erreichbar, sobald die Firewall eine
 Lücke hat. Prüfe dann seine Konfiguration.
 
-Bei `reboot-required` ist `No such file or directory` die gute Antwort: Es wartet kein Neustart. Gibt es die Datei,
-startet die Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
+### Wartet ein Neustart nach Updates?
 
-**Live beobachten** geht mit `htop`. Es zeigt laufend Prozessoren, Arbeitsspeicher, Swap und die Prozesse, die am
+```bash
+ls /var/run/reboot-required
+```
+
+`No such file or directory` ist die gute Antwort: Es wartet kein Neustart. Gibt es die Datei, startet die
+Automatik den Server um `__REBOOT_TIME__` neu, siehe [Automatische Updates](/server/auto-updates/).
+
+### Live beobachten mit htop
+
+```bash
+htop
+```
+
+Es zeigt laufend Prozessoren, Arbeitsspeicher, Swap und die Prozesse, die am
 meisten verbrauchen. Mit `F6` sortierst du (zum Beispiel nach `PERCENT_MEM`), mit `q` beendest du. Fehlt das
 Programm, installierst du es mit `sudo apt install -y htop`.
 
