@@ -231,6 +231,7 @@ sudo -u ualbyhub -H bash -c 'cd ~ && exec bash'
 ```bash
 cd ~
 wget https://github.com/getAlby/hub/releases/latest/download/albyhub-Server-Linux-x86_64.tar.bz2
+rm -rf albyhub-alt
 mv albyhub albyhub-alt
 mkdir albyhub
 tar -xjf albyhub-Server-Linux-x86_64.tar.bz2 -C albyhub
@@ -239,6 +240,7 @@ ls albyhub
 exit
 ```
 
+`rm -rf albyhub-alt` löscht den alten Stand vom vorherigen Update, falls er noch da ist. Sonst bricht `mv` ab.
 `ls albyhub` muss `bin` und `lib` zeigen. Deine Daten (`~/data`) und `albyhub.env` bleiben unverändert.
 
 ```bash
@@ -251,7 +253,14 @@ sudo systemctl start albyhub
 sudo systemctl status albyhub --no-pager
 ```
 
-Dort muss `active (running)` stehen. Fehler im Log zeigst du so an:
+Dort muss `active (running)` stehen. Prüfe dann noch einmal die Version:
+
+```bash
+curl -s http://127.0.0.1:8029/api/info | grep -o '"version":"[^"]*"'
+```
+
+Jetzt muss die neue Version erscheinen. Kommt keine Ausgabe, startet Alby Hub noch: kurz warten und wiederholen.
+Fehler im Log zeigst du so an:
 
 ```bash
 sudo journalctl -u albyhub --since "10 min ago" --no-pager | grep -iE "error|fatal|panic"
