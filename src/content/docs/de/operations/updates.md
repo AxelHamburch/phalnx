@@ -175,9 +175,11 @@ sha256sum -c --ignore-missing SHA256SUMS.asc
 ```
 
 Es muss `OK` erscheinen. Dann tauschst du die Programmdateien aus. Der Ordner mit Seed und Daten
-(`~/.phoenix`) bleibt **unberührt**. Den alten Stand hebst du auf:
+(`~/.phoenix`) bleibt **unberührt**. Den alten Stand hebst du auf. `rm -rf phoenixd-alt` löscht
+vorher den vom vorherigen Update, falls er noch da ist:
 
 ```bash
+rm -rf phoenixd-alt
 mv phoenixd phoenixd-alt
 unzip phoenixd-$VERSION-linux-x64.zip
 mv phoenixd-$VERSION-linux-x64 phoenixd
@@ -218,8 +220,11 @@ sudo systemctl stop albyhub
 ```
 
 ```bash
-sudo -u ualbyhub cp -a /home/ualbyhub/data /home/ualbyhub/data-backup
+sudo -u ualbyhub cp -a /home/ualbyhub/data /home/ualbyhub/data-backup-$(date +%F-%H%M)
 ```
+
+Der Ordner bekommt Datum und Uhrzeit in den Namen, zum Beispiel `data-backup-2026-12-28-1335`. So bleibt jede
+Sicherung für sich.
 
 Die Sicherung enthält Geheimnisse. Sie bleibt auf dem Server im Home-Verzeichnis (`700`) und gehört
 nicht in ein ungeschütztes Backup. Dann lädst du die neue Version:
@@ -271,7 +276,7 @@ Ordnung. Sende eine kleine Zahlung aus LNbits. Neue Versionen von Alby Hub könn
 Deshalb ist die Sicherung vorher wichtig.
 
 **Zurück zum alten Stand:** `sudo systemctl stop albyhub`, dann `albyhub` löschen, `albyhub-alt` zurück in
-`albyhub` umbenennen und die Sicherung zurückspielen, falls die Datenbank sich verändert hat.
+`albyhub` umbenennen und die neueste Sicherung (`data-backup-…`) zurückspielen, falls die Datenbank sich verändert hat.
 
 ## Relay (strfry)
 
@@ -339,10 +344,10 @@ sudo systemctl stop lnbits
 ```
 
 ```bash
-sudo -u ulnbits cp -a /home/ulnbits/lnbits/data /home/ulnbits/lnbits/data-backup
+sudo -u ulnbits cp -a /home/ulnbits/lnbits/data /home/ulnbits/lnbits/data-backup-$(date +%F-%H%M)
 ```
 
-Die Sicherung enthält Geheimnisse und bleibt auf dem Server. Dann:
+Auch hier stehen Datum und Uhrzeit im Namen. Die Sicherung enthält Geheimnisse und bleibt auf dem Server. Dann:
 
 ```bash
 sudo -u ulnbits -H bash -c 'cd ~/lnbits && exec bash'
@@ -399,33 +404,33 @@ Das behebst du so:
 Die Einstellungen dazu stehen im Admin-Bereich unter **Settings → Extensions**: **Update extensions on startup** und **Extension update interval (hours)**. Bei `0` gibt es keine zeitgesteuerten Updates mehr, nur noch beim Start.
 
 **Zurück zum alten Stand:** `sudo systemctl stop lnbits`, als `ulnbits` im Ordner `lnbits` mit
-`git checkout v<alte Version>` zurückgehen, `uv sync --all-extras` ausführen und die Sicherung zurückspielen,
+`git checkout v<alte Version>` zurückgehen, `uv sync --all-extras` ausführen und die neueste Sicherung (`data-backup-…`) zurückspielen,
 falls sich die Datenbank verändert hat.
 
 ## Sicherungen nach dem Update aufräumen
 
 Beim Update bleiben alte Programmstände (`phoenixd-alt`, `albyhub-alt`) und Kopien der Daten
-(`data-backup`) liegen. Sie enthalten dieselben Geheimnisse wie die Originale. Wenn alles ein paar Tage sicher
+(`data-backup-…`) liegen. Sie enthalten dieselben Geheimnisse wie die Originale. Wenn alles ein paar Tage sicher
 läuft und du **nicht mehr zurück** willst, löschst du sie. Zeige erst an, was vorhanden ist:
 
 ```bash
-sudo ls -d /home/uphoenixd/phoenixd-alt /home/ualbyhub/albyhub-alt /home/ualbyhub/data-backup /home/ulnbits/lnbits/data-backup
+sudo bash -c 'ls -d /home/uphoenixd/phoenixd-alt /home/ualbyhub/albyhub-alt /home/ualbyhub/data-backup* /home/ulnbits/lnbits/data-backup*'
 ```
 
 Nicht vorhandene Ordner meldet `ls` als Fehler. Das ist in Ordnung, sie hast du bei diesem Update nicht
-angelegt. Dann löschst du alles auf einmal:
+angelegt. Dann löschst du alles auf einmal, auch **alle** Datensicherungen:
 
 ```bash
 sudo rm -rf /home/uphoenixd/phoenixd-alt
 sudo rm -rf /home/ualbyhub/albyhub-alt
-sudo rm -rf /home/ualbyhub/data-backup
-sudo rm -rf /home/ulnbits/lnbits/data-backup
+sudo bash -c 'rm -rf /home/ualbyhub/data-backup*'
+sudo bash -c 'rm -rf /home/ulnbits/lnbits/data-backup*'
 ```
 
 :::caution[Nicht zu früh löschen]
 Danach gibt es **keinen Rückweg** auf den alten Stand mehr. Lösche erst, wenn die Prüfung des Updates bestanden ist
 und der Dienst einige Tage fehlerfrei läuft. Der Ordner `~/.phoenix` mit dem Seed gehört **nicht** dazu und
-bleibt unberührt. Die Befehle löschen nur die genannten Ordner.
+bleibt unberührt. Die Befehle löschen nur die genannten Ordner. Der Stern steht für alles, was mit `data-backup` beginnt.
 :::
 
 ## Wann wie oft

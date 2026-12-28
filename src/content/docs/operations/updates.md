@@ -174,9 +174,11 @@ sha256sum -c --ignore-missing SHA256SUMS.asc
 ```
 
 `OK` must appear. Then you swap the program files. The folder with seed and data (`~/.phoenix`) stays
-**untouched**. You keep the old state:
+**untouched**. You keep the old state. `rm -rf phoenixd-alt` first deletes the one from the previous update
+if it is still there:
 
 ```bash
+rm -rf phoenixd-alt
 mv phoenixd phoenixd-alt
 unzip phoenixd-$VERSION-linux-x64.zip
 mv phoenixd-$VERSION-linux-x64 phoenixd
@@ -218,8 +220,11 @@ sudo systemctl stop albyhub
 ```
 
 ```bash
-sudo -u ualbyhub cp -a /home/ualbyhub/data /home/ualbyhub/data-backup
+sudo -u ualbyhub cp -a /home/ualbyhub/data /home/ualbyhub/data-backup-$(date +%F-%H%M)
 ```
+
+The folder gets the date and time in its name, for example `data-backup-2026-12-28-1335`. That keeps every backup
+separate.
 
 The backup contains secrets. It stays on the server in the home directory (`700`) and does not belong in an
 unprotected backup. Then download the new version:
@@ -271,7 +276,7 @@ and with a visible balance it is fine. Send a small payment from LNbits. New ver
 database. That is why the backup beforehand matters.
 
 **Back to the old state:** `sudo systemctl stop albyhub`, then delete `albyhub`, rename `albyhub-alt` back to
-`albyhub` and restore the backup if the database has changed.
+`albyhub` and restore the newest backup (`data-backup-…`) if the database has changed.
 
 ## Relay (strfry)
 
@@ -339,7 +344,7 @@ sudo systemctl stop lnbits
 ```
 
 ```bash
-sudo -u ulnbits cp -a /home/ulnbits/lnbits/data /home/ulnbits/lnbits/data-backup
+sudo -u ulnbits cp -a /home/ulnbits/lnbits/data /home/ulnbits/lnbits/data-backup-$(date +%F-%H%M)
 ```
 
 The backup contains secrets and stays on the server. Then:
@@ -405,32 +410,33 @@ The settings for this are in the admin area under **Settings → Extensions**: *
 **Extension update interval (hours)**. With `0` there are no more scheduled updates, only at startup.
 
 **Back to the old state:** `sudo systemctl stop lnbits`, as `ulnbits` in the `lnbits` folder go back with
-`git checkout v<old version>`, run `uv sync --all-extras` and restore the backup if the database has changed.
+`git checkout v<old version>`, run `uv sync --all-extras` and restore the newest backup (`data-backup-…`) if the database has changed.
 
 ## Clean up backups after the update
 
-An update leaves old program states (`phoenixd-alt`, `albyhub-alt`) and copies of the data (`data-backup`)
+An update leaves old program states (`phoenixd-alt`, `albyhub-alt`) and copies of the data (`data-backup-…`)
 behind. They contain the same secrets as the originals. Once everything has been running safely for a few days
 and you **do not want to go back** anymore, delete them. First show what exists:
 
 ```bash
-sudo ls -d /home/uphoenixd/phoenixd-alt /home/ualbyhub/albyhub-alt /home/ualbyhub/data-backup /home/ulnbits/lnbits/data-backup
+sudo bash -c 'ls -d /home/uphoenixd/phoenixd-alt /home/ualbyhub/albyhub-alt /home/ualbyhub/data-backup* /home/ulnbits/lnbits/data-backup*'
 ```
 
 `ls` reports folders that do not exist as errors. That is fine, you did not create them during this update.
-Then delete everything at once:
+Then delete everything at once, including **all** data backups:
 
 ```bash
 sudo rm -rf /home/uphoenixd/phoenixd-alt
 sudo rm -rf /home/ualbyhub/albyhub-alt
-sudo rm -rf /home/ualbyhub/data-backup
-sudo rm -rf /home/ulnbits/lnbits/data-backup
+sudo bash -c 'rm -rf /home/ualbyhub/data-backup*'
+sudo bash -c 'rm -rf /home/ulnbits/lnbits/data-backup*'
 ```
 
 :::caution[Do not delete too early]
 Afterwards there is **no way back** to the old state. Only delete once the update check has passed and the
 service has been running without errors for a few days. The `~/.phoenix` folder with the seed is **not** part of
-this and stays untouched. The commands only delete the folders named.
+this and stays untouched. The commands only delete the folders named. The asterisk stands for everything
+that starts with `data-backup`.
 :::
 
 ## How often
